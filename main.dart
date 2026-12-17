@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'screens/app_shell.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const BmpCustomerApp());
+}
+
+class BmpCustomerApp extends StatelessWidget {
+  const BmpCustomerApp({super.key});
+
+  static const navy = Color(0xFF10213D);
+  static const gold = Color(0xFFC6A15B);
+  static const beige = Color(0xFFF5F0E6);
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'BMP Pharmacies',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: beige,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: navy,
+          primary: navy,
+          secondary: gold,
+          surface: Colors.white,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: beige,
+          foregroundColor: navy,
+          elevation: 0,
+          centerTitle: false,
+        ),
+        cardTheme: CardTheme(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xFFEAE3D7)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE7E0D4)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE7E0D4)),
+          ),
+        ),
+      ),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: AppShell(),
+      ),
+    );
+  }
+}

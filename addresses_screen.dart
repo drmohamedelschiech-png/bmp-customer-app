@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import '../models/customer_address.dart';
+import '../state/address_state.dart';
+
+class AddressesScreen extends StatelessWidget {
+  const AddressesScreen({super.key, required this.state});
+  final AddressState state;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('عناويني')),
+    body: AnimatedBuilder(
+      animation: state,
+      builder: (_, __) => state.addresses.isEmpty
+        ? const Center(child: Text('لم تضف أي عنوان بعد'))
+        : ListView(padding: const EdgeInsets.all(16), children: [
+            for (final address in state.addresses)
+              Card(child: RadioListTile<String>(
+                value: address.id,
+                groupValue: state.selectedId,
+                onChanged: (v) { if (v != null) state.select(v); },
+                title: Text('${address.label} — ${address.recipient}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('${address.fullAddress}\n${address.phone}'),
+                isThreeLine: true,
+                secondary: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => state.remove(address.id)),
+              )),
+          ]),
+    ),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: () => _addAddress(context),
+      backgroundColor: const Color(0xFF10213D),
+      foregroundColor: Colors.white,
+      icon: const Icon(Icons.add),
+      label: const Text('إضافة عنوان'),
+    ),
+  );
+
+  void _addAddress(BuildContext context) {
+    final label = TextEditingController(text: 'المنزل');
+    final recipient = TextEditingController();
+    final phone = TextEditingController();
+    final area = TextEditingController();
+    final street = TextEditingController();
+    final building = TextEditingController();
+    final floor = TextEditingController();
+    final apartment = TextEditingController();
+    final notes = TextEditingController();
+
+    showModalBottomSheet(context: context, isScrollControlled: true, builder: (sheetContext) => Padding(
+      padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(sheetContext).viewInsets.bottom + 18),
+      child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('إضافة عنوان جديد', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        _field(label, 'نوع العنوان (المنزل / العمل)'),
+        _field(recipient, 'اسم المستلم'),
+        _field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
+        _field(area, 'المنطقة / الحي'),
+        _field(street, 'اسم الشارع'),
+        Row(children: [Expanded(child: _field(building, 'رقم العمارة')), const SizedBox(width: 8), Expanded(child: _field(floor, 'الدور')), const SizedBox(width: 8), Expanded(child: _field(apartment, 'الشقة'))]),
+        _field(notes, 'علامة مميزة أو تعليمات (اختياري)'),
+        const SizedBox(height: 10),
+        SizedBox(width: double.infinity, child: FilledButton(
+          onPressed: () {
+            if ([recipient, phone, area, street].any((c) => c.text.trim().isEmpty)) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أكمل اسم المستلم والهاتف والمنطقة والشارع.')));
+              return;
+            }
+            state.add(CustomerAddress(
+              id: DateTime.now().microsecondsSinceEpoch.toString(),
+              label: label.text.trim().isEmpty ? 'عنوان' : label.text.trim(),
+              recipient: recipient.text.trim(), phone: phone.text.trim(),
+              area: area.text.trim(), street: street.text.trim(),
+              building: building.text.trim(), floor: floor.text.trim(),
+              apartment: apartment.text.trim(), notes: notes.text.trim(),
+            ));
+            Navigator.pop(sheetContext);
+          },
+          child: const Text('حفظ العنوان'),
+        )),
+      ])),
+    ));
+  }
+
+  Widget _field(TextEditingController c, String label, {TextInputType keyboard = TextInputType.text}) =>
+    Padding(padding: const EdgeInsets.only(bottom: 9), child: TextField(controller: c, keyboardType: keyboard, decoration: InputDecoration(labelText: label)));
+}
