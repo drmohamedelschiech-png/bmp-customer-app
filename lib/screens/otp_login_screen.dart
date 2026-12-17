@@ -47,9 +47,11 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       await CustomerAuthService(ApiClient()).requestOtp(normalized);
       if (mounted) setState(() => codeSent = true);
     } on ApiException catch (e) {
-      if (mounted) setState(() => error = e.statusCode == 503
-          ? 'خدمة OTP لم يتم تفعيلها على الخادم بعد.'
-          : e.message);
+      if (mounted) {
+        setState(() => error = e.statusCode == 503
+            ? 'خدمة OTP لم يتم تفعيلها على الخادم بعد.'
+            : e.message);
+      }
     } catch (_) {
       setState(() => error = 'تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مرة أخرى.');
     } finally {
@@ -69,9 +71,11 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       await widget.session.establish(token: token, phone: normalized);
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
-      if (mounted) setState(() => error = e.statusCode == 503
-          ? 'التحقق من OTP غير مفعّل على الخادم بعد.'
-          : e.message);
+      if (mounted) {
+        setState(() => error = e.statusCode == 503
+            ? 'التحقق من OTP غير مفعّل على الخادم بعد.'
+            : e.message);
+      }
     } catch (_) {
       if (mounted) setState(() => error = 'تعذر الاتصال بالخادم. حاول مرة أخرى.');
     } finally {

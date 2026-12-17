@@ -41,18 +41,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
       future: future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.receipt_long_outlined, size: 48, color: Color(0xFFC6A15B)),
-            const SizedBox(height: 12),
-            const Text('تعذر تحميل الطلبات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-            const SizedBox(height: 8),
-            Text('${snapshot.error}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: () => setState(() => future = _load()), child: const Text('إعادة المحاولة')),
-          ]),
-        ));
+        if (snapshot.hasError) {
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.receipt_long_outlined, size: 48, color: Color(0xFFC6A15B)),
+              const SizedBox(height: 12),
+              const Text('تعذر تحميل الطلبات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 8),
+              Text('${snapshot.error}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: () => setState(() => future = _load()), child: const Text('إعادة المحاولة')),
+            ]),
+          ));
+        }
         final rows = snapshot.data ?? [];
         if (rows.isEmpty) return const Center(child: Text('لا توجد طلبات مسجلة حتى الآن.'));
         return ListView.builder(

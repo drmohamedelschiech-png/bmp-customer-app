@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20), height: 165,
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const LinearGradient(colors: [Color(0xFF10213D), Color(0xFF263F64)])),
         child: Stack(children: [
-          Positioned(left: -4, bottom: -20, child: Icon(Icons.health_and_safety_outlined, size: 130, color: Colors.white.withOpacity(.08))),
+          Positioned(left: -4, bottom: -20, child: Icon(Icons.health_and_safety_outlined, size: 130, color: Colors.white.withValues(alpha: .08))),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('رعايتك الصحية أقرب', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),

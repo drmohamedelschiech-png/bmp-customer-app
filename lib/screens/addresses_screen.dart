@@ -13,18 +13,22 @@ class AddressesScreen extends StatelessWidget {
       animation: state,
       builder: (_, __) => state.addresses.isEmpty
         ? const Center(child: Text('لم تضف أي عنوان بعد'))
-        : ListView(padding: const EdgeInsets.all(16), children: [
-            for (final address in state.addresses)
-              Card(child: RadioListTile<String>(
-                value: address.id,
-                groupValue: state.selectedId,
-                onChanged: (v) { if (v != null) state.select(v); },
-                title: Text('${address.label} — ${address.recipient}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('${address.fullAddress}\n${address.phone}'),
-                isThreeLine: true,
-                secondary: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => state.remove(address.id)),
-              )),
-          ]),
+        : RadioGroup<String>(
+            groupValue: state.selectedId,
+            onChanged: (value) {
+              if (value != null) state.select(value);
+            },
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              for (final address in state.addresses)
+                Card(child: RadioListTile<String>(
+                  value: address.id,
+                  title: Text('${address.label} — ${address.recipient}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text('${address.fullAddress}\n${address.phone}'),
+                  isThreeLine: true,
+                  secondary: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => state.remove(address.id)),
+                )),
+            ]),
+          ),
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => _addAddress(context),
