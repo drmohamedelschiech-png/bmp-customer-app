@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../models/product.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../state/address_state.dart';
@@ -69,8 +68,8 @@ class CartScreen extends StatelessWidget {
     },
   );
 
-  Widget _selector(String title, String value, List<String> options, ValueChanged<String> onChanged) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: DropdownButtonFormField<String>(value: value, decoration: InputDecoration(labelText: title, border: InputBorder.none), items: options.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) { if (v != null) onChanged(v); })));
+  Widget _selector(String title, String value, List<String> options, ValueChanged<String> onChanged) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: DropdownButtonFormField<String>(initialValue: value, decoration: InputDecoration(labelText: title, border: InputBorder.none), items: options.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) { if (v != null) onChanged(v); })));
 
   Widget _line(String label, String value, {bool bold = false}) => Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label, style: TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal)), Text(value, style: TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.normal, color: const Color(0xFF10213D)))]);
 
-}\n
+}

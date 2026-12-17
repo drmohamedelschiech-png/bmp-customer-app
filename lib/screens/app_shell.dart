@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../models/product.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../state/address_state.dart';
