@@ -46,20 +46,51 @@ class _CheckoutReviewScreenState
     final result = await supabase
         .from('branches')
         .select('id, name, code, address')
-        .eq('is_active', true);
+        .eq('active', true);
 
     return List<Map<String, dynamic>>.from(result);
+  }
+
+  String _normalizeBranch(String value) {
+    return value.trim().toLowerCase();
+  }
+
+  Map<String, dynamic>? _findChosenBranch(
+    List<Map<String, dynamic>> branches,
+  ) {
+    final selected = _normalizeBranch(
+      widget.app.selectedBranch,
+    );
+
+    for (final branch in branches) {
+      final name = _normalizeBranch(
+        (branch['name'] ?? '').toString(),
+      );
+
+      final code = _normalizeBranch(
+        (branch['code'] ?? '').toString(),
+      );
+
+      if (selected == name || selected == code) {
+        return branch;
+      }
+    }
+
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final products = widget.cart.selectedProducts;
     final address = widget.addresses.selected;
-    final delivery = widget.app.fulfillment == 'توصيل للمنزل';
+    final delivery =
+        widget.app.fulfillment == 'توصيل للمنزل';
     final total = widget.cart.subtotal;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('مراجعة الطلب')),
+      appBar: AppBar(
+        title: const Text('مراجعة الطلب'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
@@ -86,6 +117,7 @@ class _CheckoutReviewScreenState
               ],
             ),
           ),
+
           const SizedBox(height: 14),
 
           _sectionTitle('الفرع'),
@@ -111,11 +143,7 @@ class _CheckoutReviewScreenState
               }
 
               final branches = snapshot.data ?? [];
-
-              final chosen = branches.where((b) {
-                final name = (b['name'] ?? '').toString();
-                return name.contains(widget.app.selectedBranch);
-              }).firstOrNull;
+              final chosen = _findChosenBranch(branches);
 
               return Card(
                 child: ListTile(
@@ -140,6 +168,7 @@ class _CheckoutReviewScreenState
           ),
 
           const SizedBox(height: 14),
+
           _sectionTitle(
             delivery ? 'عنوان التوصيل' : 'الاستلام من الفرع',
           ),
@@ -181,6 +210,7 @@ class _CheckoutReviewScreenState
           ),
 
           const SizedBox(height: 14),
+
           _sectionTitle('طريقة الدفع'),
           Card(
             child: ListTile(
@@ -199,6 +229,7 @@ class _CheckoutReviewScreenState
           ),
 
           const SizedBox(height: 14),
+
           _sectionTitle('ملخص الحساب'),
           Card(
             child: Padding(
@@ -227,6 +258,7 @@ class _CheckoutReviewScreenState
           ),
 
           const SizedBox(height: 16),
+
           FilledButton(
             onPressed: submitting
                 ? null
@@ -247,6 +279,7 @@ class _CheckoutReviewScreenState
           ),
 
           const SizedBox(height: 8),
+
           const Text(
             'سيتم تسجيل الطلب على خادم BMP، '
             'ويظل قيد المراجعة حتى اعتماده.',
@@ -294,14 +327,13 @@ class _CheckoutReviewScreenState
 
     try {
       final branches = await branchesFuture;
-
-      final chosen = branches.where((b) {
-        final name = (b['name'] ?? '').toString();
-        return name.contains(widget.app.selectedBranch);
-      }).firstOrNull;
+      final chosen = _findChosenBranch(branches);
 
       if (chosen == null || chosen['id'] == null) {
-        throw Exception('تعذر تحديد الفرع المختار.');
+        throw Exception(
+          'تعذر تحديد الفرع المختار. '
+          'تأكد من اختيار خسرو أو حيدر.',
+        );
       }
 
       final result = await OrderService().createOrder(
