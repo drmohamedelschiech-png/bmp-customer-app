@@ -1,8 +1,17 @@
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/app_shell.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://pcciigoxnwvdwxeruoln.supabase.co',
+    publishableKey:
+        'sb_publishable_C3CkIlaOzKc0l0bMrCQQow_9ZpZ63ku',
+  );
+
   runApp(const BmpCustomerApp());
 }
 
