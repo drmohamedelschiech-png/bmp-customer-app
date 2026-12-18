@@ -1,3 +1,4 @@
+
 class Product {
   const Product({
     required this.id,
@@ -18,12 +19,17 @@ class Product {
   final bool requiresPrescription;
 
   factory Product.fromJson(Map<String, dynamic> json) {
-    final rawPrice = json['price'];
+    final rawPrice = json['selling_price'] ?? json['price'];
+
     return Product(
       id: '${json['id'] ?? ''}',
-      name: (json['nameAr'] ?? json['nameEn'] ?? 'منتج بدون اسم').toString(),
-      category: (json['categoryNameAr'] ?? 'منتجات').toString(),
-      price: rawPrice == null ? 0 : (rawPrice is num ? rawPrice.toDouble() : double.tryParse(rawPrice.toString()) ?? 0),
+      name: (json['name'] ?? json['nameAr'] ?? json['nameEn'] ?? 'منتج بدون اسم').toString(),
+      category: (json['category'] ?? json['categoryNameAr'] ?? 'منتجات')?.toString() ?? 'منتجات',
+      price: rawPrice == null
+          ? 0
+          : (rawPrice is num
+              ? rawPrice.toDouble()
+              : double.tryParse(rawPrice.toString()) ?? 0),
       description: (json['description'] ?? '').toString(),
       requiresPrescription: json['requiresPrescription'] == true,
     );
