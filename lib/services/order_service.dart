@@ -1,39 +1,49 @@
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/product.dart';
-import 'api_client.dart';
 
 class OrderService {
-  OrderService(this.api);
-  final ApiClient api;
+  final SupabaseClient _client = Supabase.instance.client;
 
-  Future<dynamic> createOrder({
-    required String customerToken,
-    required String branchCode,
+  Future<Map<String, dynamic>> createOrder({
+    required String branchId,
     required String fulfillmentType,
     required String paymentMethod,
-    String? deliveryAddressId,
-    String? prescriptionId,
+    String? deliveryAddress,
     String? customerNotes,
     required Map<Product, int> items,
-  }) {
-    if (customerToken.isEmpty) {
-      throw ApiException('سجّل الدخول أولًا قبل تأكيد الطلب.');
+  }) async {
+    if (_client.auth.currentSession == null) {
+      throw Exception('سجّل الدخول أولًا قبل تأكيد الطلب.');
     }
-    final uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$');
-    if (items.keys.any((product) => !uuid.hasMatch(product.id))) {
-      throw ApiException('السلة تحتوي على منتجات تجريبية أو معرفات غير صالحة. لا يمكن إرسالها كطلب حقيقي.');
+
+    if (items.isEmpty) {
+      throw Exception('السلة فارغة.');
     }
-    final body = <String, dynamic>{
-      'branchCode': branchCode,
-      'fulfillmentType': fulfillmentType,
-      'paymentMethod': paymentMethod,
-      if (deliveryAddressId != null) 'deliveryAddressId': deliveryAddressId,
-      if (prescriptionId != null) 'prescriptionId': prescriptionId,
-      if (customerNotes != null && customerNotes.isNotEmpty) 'customerNotes': customerNotes,
-      'items': items.entries.map((e) => {
-        'productId': e.key.id,
-        'quantity': e.value,
-      }).toList(),
-    };
-    return api.post('/orders', body, token: customerToken);
+
+    if (items.entries.any((e) => e.value <= 0)) {
+      throw Exception('تأكد من كميات المنتجات.');
+    }
+
+    final result = await _client.rpc(
+      'create_bmp_order',
+      params: {
+        'p_branch_id': branchId,
+        'p_items': items.entries.map((e) => {
+          'product_id': e.key.id,
+          'quantity': e.value,
+        }).toList(),
+        'p_fulfillment': fulfillmentType,
+        'p_payment_method': paymentMethod,
+        'p_delivery_address': deliveryAddress,
+        'p_notes': customerNotes,
+      },
+    );
+
+    if (result is! Map) {
+      throw Exception('استجابة غير متوقعة من خادم BMP.');
+    }
+
+    return Map<String, dynamic>.from(result);
   }
 }
