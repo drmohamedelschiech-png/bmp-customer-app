@@ -1,8 +1,11 @@
+
 import 'package:flutter/material.dart';
+
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../state/address_state.dart';
 import '../state/customer_session_state.dart';
+
 import 'home_screen.dart';
 import 'shop_screen.dart';
 import 'cart_screen.dart';
@@ -11,12 +14,14 @@ import 'account_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
   int index = 0;
+
   final cart = CartState();
   final app = AppState();
   final addresses = AddressState();
@@ -40,25 +45,74 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final screens = [
-      HomeScreen(cart: cart, app: app, onShop: () => setState(() => index = 1)),
-      ShopScreen(cart: cart),
-      CartScreen(cart: cart, app: app, addresses: addresses, session: session),
+      HomeScreen(
+        cart: cart,
+        app: app,
+        onShop: () => setState(() => index = 1),
+      ),
+
+      ShopScreen(
+        cart: cart,
+        app: app,
+      ),
+
+      CartScreen(
+        cart: cart,
+        app: app,
+        addresses: addresses,
+        session: session,
+      ),
+
       const PrescriptionScreen(),
-      AccountScreen(addresses: addresses, session: session),
+
+      AccountScreen(
+        addresses: addresses,
+        session: session,
+      ),
     ];
+
     return Scaffold(
-      body: SafeArea(child: IndexedStack(index: index, children: screens)),
+      body: SafeArea(
+        child: IndexedStack(
+          index: index,
+          children: screens,
+        ),
+      ),
+
       bottomNavigationBar: AnimatedBuilder(
         animation: cart,
         builder: (context, _) => NavigationBar(
           selectedIndex: index,
-          onDestinationSelected: (value) => setState(() => index = value),
+          onDestinationSelected: (value) {
+            setState(() => index = value);
+          },
           destinations: [
-            const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-            const NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'المتجر'),
-            NavigationDestination(icon: Badge(isLabelVisible: cart.count > 0, label: Text('${cart.count}'), child: const Icon(Icons.shopping_bag_outlined)), label: 'السلة'),
-            const NavigationDestination(icon: Icon(Icons.document_scanner_outlined), label: 'الروشتة'),
-            const NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي'),
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'الرئيسية',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              selectedIcon: Icon(Icons.storefront),
+              label: 'المتجر',
+            ),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: cart.count > 0,
+                label: Text('${cart.count}'),
+                child: const Icon(Icons.shopping_bag_outlined),
+              ),
+              label: 'السلة',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.document_scanner_outlined),
+              label: 'الروشتة',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              label: 'حسابي',
+            ),
           ],
         ),
       ),
