@@ -57,7 +57,7 @@ class AccountScreen extends StatelessWidget {
                 ),
                 Text(
                   session.isAuthenticated
-                      ? (session.phone ?? '')
+                      ? (Email?? '')
                       : 'سجّل برقم هاتفك للوصول إلى حسابك',
                   style: const TextStyle(
                     color: Colors.black54,
