@@ -31,15 +31,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
     if (result is List) {
       return result
-          .map((item) => Map<String, dynamic>.from(item as Map))
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
           .toList();
     }
 
     if (result is Map) {
       final data = result['orders'];
+
       if (data is List) {
         return data
-            .map((item) => Map<String, dynamic>.from(item as Map))
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
             .toList();
       }
     }
@@ -47,14 +50,42 @@ class _OrdersScreenState extends State<OrdersScreen> {
     throw Exception('صيغة بيانات الطلبات غير متوقعة.');
   }
 
-  void _refresh() {
+  Future<void> _refresh() async {
+    final nextFuture = _loadOrders();
+
     setState(() {
-      future = _loadOrders();
+      future = nextFuture;
     });
+
+    await nextFuture;
   }
 
   String _value(Map<String, dynamic> data, String key) {
     return (data[key] ?? '').toString();
+  }
+
+  double _number(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  String _money(dynamic value) {
+    return '${_number(value).toStringAsFixed(2)} ج.م';
+  }
+
+  String _date(dynamic value) {
+    if (value == null) return 'غير محدد';
+
+    final parsed = DateTime.tryParse(value.toString());
+    if (parsed == null) return 'غير محدد';
+
+    final local = parsed.toLocal();
+
+    return '${local.day.toString().padLeft(2, '0')}/'
+        '${local.month.toString().padLeft(2, '0')}/'
+        '${local.year} - '
+        '${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')}';
   }
 
   String _statusLabel(String status) {
@@ -91,6 +122,28 @@ class _OrdersScreenState extends State<OrdersScreen> {
         return const Color(0xFF246B9E);
       default:
         return const Color(0xFFC18A2D);
+    }
+  }
+
+  String _fulfillmentLabel(String value) {
+    switch (value) {
+      case 'delivery':
+        return 'توصيل للمنزل';
+      case 'pickup':
+        return 'استلام من الفرع';
+      default:
+        return value.isEmpty ? 'غير محدد' : value;
+    }
+  }
+
+  String _paymentLabel(String value) {
+    switch (value) {
+      case 'cash':
+        return 'نقدي عند الاستلام';
+      case 'electronic':
+        return 'دفع إلكتروني';
+      default:
+        return value.isEmpty ? 'غير محدد' : value;
     }
   }
 
@@ -178,10 +231,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           }
 
           return RefreshIndicator(
-            onRefresh: () async {
-              _refresh();
-              await future;
-            },
+            onRefresh: _refresh,
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: rows.length,
@@ -189,33 +239,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 final order = rows[index];
 
                 final orderNumber =
-                    order['order_number'] ??
-                    order['orderNumber'] ??
-                    order['id'] ??
-                    '';
+                    order['order_number'] ?? order['id'] ?? '';
 
-                final status =
-                    _value(order, 'status');
-
-                final total =
-                    order['total'] ??
-                    order['total_amount'] ??
-                    order['totalAmount'] ??
-                    '—';
-
-                final fulfillment =
-                    _value(order, 'fulfillment');
-
-                final items = order['items'] ??
-                    order['order_items'];
+                final status = _value(order, 'status');
+                final fulfillment = _value(order, 'fulfillment');
+                final payment = _value(order, 'payment_method');
+                final items = order['items'];
 
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
+                  margin: const EdgeInsets.only(bottom: 14),
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
@@ -235,49 +271,134 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+
+                        const SizedBox(height: 10),
+
                         Row(
                           children: [
                             const Text('حالة الطلب: '),
-                            Text(
-                              _statusLabel(status),
-                              style: TextStyle(
-                                color: _statusColor(status),
-                                fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Text(
+                                _statusLabel(status),
+                                style: TextStyle(
+                                  color: _statusColor(status),
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],
                         ),
+
                         const SizedBox(height: 8),
-                        Text('الإجمالي: $total ج.م'),
-                        if (fulfillment.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            fulfillment == 'delivery'
-                                ? 'طريقة الاستلام: توصيل للمنزل'
-                                : 'طريقة الاستلام: استلام من الفرع',
+
+                        _infoLine(
+                          'تاريخ الطلب',
+                          _date(order['created_at']),
+                        ),
+
+                        _infoLine(
+                          'طريقة الاستلام',
+                          _fulfillmentLabel(fulfillment),
+                        ),
+
+                        _infoLine(
+                          'طريقة الدفع',
+                          _paymentLabel(payment),
+                        ),
+
+                        if (fulfillment == 'delivery' &&
+                            _value(order, 'delivery_address').isNotEmpty)
+                          _infoLine(
+                            'عنوان التوصيل',
+                            _value(order, 'delivery_address'),
                           ),
-                        ],
+
+                        const Divider(height: 24),
+
                         if (items is List && items.isNotEmpty) ...[
-                          const Divider(height: 22),
                           const Text(
-                            'المنتجات:',
+                            'المنتجات',
                             style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
                             ),
                           ),
-                          const SizedBox(height: 6),
+
+                          const SizedBox(height: 8),
+
                           for (final item in items)
                             if (item is Map)
                               Padding(
                                 padding: const EdgeInsets.only(
-                                  bottom: 5,
+                                  bottom: 9,
                                 ),
-                                child: Text(
-                                  '${item['product_name'] ?? item['name'] ?? 'منتج'}'
-                                  ' × ${item['quantity'] ?? 1}',
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${item['product_name'] ?? 'منتج'} × ${item['quantity'] ?? 1}',
+                                      ),
+                                    ),
+                                    Text(
+                                      _money(item['line_total']),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+
+                          const Divider(height: 20),
+                        ],
+
+                        _infoLine(
+                          'قيمة المنتجات',
+                          _money(order['subtotal']),
+                        ),
+
+                        _infoLine(
+                          'الخصم',
+                          _money(order['discount']),
+                        ),
+
+                        _infoLine(
+                          'رسوم التوصيل',
+                          _money(order['delivery_fee']),
+                        ),
+
+                        const Divider(height: 20),
+
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'الإجمالي النهائي',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                              ),
+                            ),
+                            Text(
+                              _money(order['total']),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                                color: Color(0xFF10213D),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        if (_value(order, 'notes').isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            'ملاحظات: ${_value(order, 'notes')}',
+                            style: const TextStyle(
+                              color: Colors.black54,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -287,6 +408,34 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _infoLine(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 112,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
