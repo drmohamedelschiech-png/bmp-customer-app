@@ -1,36 +1,41 @@
+
 import 'package:flutter/foundation.dart';
-import '../services/session_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CustomerSessionState extends ChangeNotifier {
-  CustomerSessionState({SessionStorage? storage}) : _storage = storage ?? SessionStorage();
-  final SessionStorage _storage;
+  final SupabaseClient _supabase = Supabase.instance.client;
 
-  String? _token;
   String? _phone;
   bool _loading = true;
 
-  String? get token => _token;
+  String? get token => _supabase.auth.currentSession?.accessToken;
+
   String? get phone => _phone;
-  bool get isAuthenticated => _token != null && _token!.isNotEmpty;
+
+  bool get isAuthenticated =>
+      _supabase.auth.currentSession != null;
+
   bool get isLoading => _loading;
 
   Future<void> restore() async {
-    _token = await _storage.readToken();
-    _phone = await _storage.readPhone();
+    _phone = _supabase.auth.currentUser?.phone;
+
+    _supabase.auth.onAuthStateChange.listen((data) {
+      _phone = data.session?.user.phone;
+      notifyListeners();
+    });
+
     _loading = false;
     notifyListeners();
   }
 
-  Future<void> establish({required String token, required String phone}) async {
-    await _storage.save(token: token, phone: phone);
-    _token = token;
-    _phone = phone;
+  Future<void> refresh() async {
+    _phone = _supabase.auth.currentUser?.phone;
     notifyListeners();
   }
 
   Future<void> signOut() async {
-    await _storage.clear();
-    _token = null;
+    await _supabase.auth.signOut();
     _phone = null;
     notifyListeners();
   }
