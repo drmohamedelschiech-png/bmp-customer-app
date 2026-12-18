@@ -37,6 +37,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   bool busy = false;
   bool obscurePassword = true;
+
   String? error;
   String? message;
 
@@ -70,6 +71,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
     await widget.session.refresh();
 
     if (!mounted) return;
+
     Navigator.of(context).pop(true);
   }
 
@@ -303,7 +305,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
           onPressed: () {
-            setState(() => obscurePassword = !obscurePassword);
+            setState(() {
+              obscurePassword = !obscurePassword;
+            });
           },
           icon: Icon(
             obscurePassword
@@ -317,8 +321,6 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final needsEmail = true;
-
     final needsPassword = mode == AuthMode.login ||
         mode == AuthMode.register ||
         mode == AuthMode.newPassword;
@@ -330,7 +332,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         mode == AuthMode.verifyRecovery;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(22),
         children: [
@@ -363,21 +367,20 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
           ),
           const SizedBox(height: 26),
 
-          if (needsEmail)
-            TextField(
-              controller: email,
-              enabled: !busy &&
-                  mode != AuthMode.verifySignup &&
-                  mode != AuthMode.verifyRecovery &&
-                  mode != AuthMode.newPassword,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'البريد الإلكتروني',
-                hintText: 'name@example.com',
-                prefixIcon: Icon(Icons.email_outlined),
-              ),
+          TextField(
+            controller: email,
+            enabled: !busy &&
+                mode != AuthMode.verifySignup &&
+                mode != AuthMode.verifyRecovery &&
+                mode != AuthMode.newPassword,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              labelText: 'البريد الإلكتروني',
+              hintText: 'name@example.com',
+              prefixIcon: Icon(Icons.email_outlined),
             ),
+          ),
 
           if (needsPassword) ...[
             const SizedBox(height: 14),
@@ -399,6 +402,152 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
           if (needsCode) ...[
             const SizedBox(height: 14),
+            TextField(
+              controller: code,
+              enabled: !busy,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'رمز التحقق',
+                hintText: '000000',
+                prefixIcon: Icon(Icons.password),
+              ),
+            ),
+          ],
+
+          if (message != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              message!,
+              style: const TextStyle(
+                color: Color(0xFF28764A),
+                height: 1.5,
+              ),
+            ),
+          ],
+
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFEEEE),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                error!,
+                style: const TextStyle(
+                  color: Color(0xFF9E3B3B),
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 18),
+
+          SizedBox(
+            height: 50,
+            child: FilledButton(
+              onPressed: busy
+                  ? null
+                  : switch (mode) {
+                      AuthMode.login => login,
+                      AuthMode.register => register,
+                      AuthMode.verifySignup =>
+                        () => verifyCode(OtpType.signup),
+                      AuthMode.recovery => sendRecoveryCode,
+                      AuthMode.verifyRecovery =>
+                        () => verifyCode(OtpType.recovery),
+                      AuthMode.newPassword => updatePassword,
+                    },
+              child: busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Text(
+                      switch (mode) {
+                        AuthMode.login => 'تسجيل الدخول',
+                        AuthMode.register => 'إنشاء الحساب',
+                        AuthMode.verifySignup => 'تأكيد البريد',
+                        AuthMode.recovery => 'إرسال رسالة الاستعادة',
+                        AuthMode.verifyRecovery => 'تحقق من الرمز',
+                        AuthMode.newPassword => 'حفظ كلمة المرور',
+                      },
+                    ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          if (mode == AuthMode.login) ...[
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => changeMode(AuthMode.recovery),
+              child: const Text('نسيت كلمة المرور؟'),
+            ),
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => changeMode(AuthMode.register),
+              child: const Text('ليس لديك حساب؟ إنشاء حساب جديد'),
+            ),
+          ],
+
+          if (mode == AuthMode.register)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => changeMode(AuthMode.login),
+              child: const Text('لديك حساب بالفعل؟ تسجيل الدخول'),
+            ),
+
+          if (mode == AuthMode.recovery)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => changeMode(AuthMode.login),
+              child: const Text('العودة لتسجيل الدخول'),
+            ),
+
+          if (mode == AuthMode.verifySignup ||
+              mode == AuthMode.verifyRecovery)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () {
+                      setState(() {
+                        mode = mode == AuthMode.verifySignup
+                            ? AuthMode.register
+                            : AuthMode.recovery;
+                        code.clear();
+                        error = null;
+                        message = null;
+                      });
+                    },
+              child: const Text('العودة'),
+            ),
+
+          const SizedBox(height: 16),
+          const Text(
+            'حسابك محمي بواسطة Supabase.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.black45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+        const SizedBox(height: 14),
             TextField(
               controller: code,
               enabled: !busy,
