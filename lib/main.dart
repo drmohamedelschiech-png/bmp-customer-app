@@ -9,7 +9,7 @@ Future<void> main() async {
   await Supabase.initialize(
     url: 'https://pcciigoxnwvdwxeruoln.supabase.co',
     publishableKey:
-        'sb_publishable_C3CkIlaOzKc0l0bMrCQQow_9ZpZ63ku',
+        'sb_publishable_C3CkIlaOzKc0l0bMrCQQow_9RZp63ku',
   );
 
   runApp(const BmpCustomerApp());
@@ -47,7 +47,9 @@ class BmpCustomerApp extends StatelessWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFFEAE3D7)),
+            side: const BorderSide(
+              color: Color(0xFFEAE3D7),
+            ),
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -55,11 +57,15 @@ class BmpCustomerApp extends StatelessWidget {
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFE7E0D4)),
+            borderSide: const BorderSide(
+              color: Color(0xFFE7E0D4),
+            ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFE7E0D4)),
+            borderSide: const BorderSide(
+              color: Color(0xFFE7E0D4),
+            ),
           ),
         ),
       ),
