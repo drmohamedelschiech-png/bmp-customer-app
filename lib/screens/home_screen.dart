@@ -15,12 +15,11 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: app,
     builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
-      Row(children: [
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('BMP PHARMACIES', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF10213D), letterSpacing: .5)),
           Text('عائلتك الثانية', style: TextStyle(color: Color(0xFF9A793B), fontSize: 12)),
         ])),
-        IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none, color: Color(0xFF10213D))),
       ]),
       const SizedBox(height: 14),
       InkWell(
@@ -79,3 +78,4 @@ class HomeScreen extends StatelessWidget {
     ])));
   }
 }
+

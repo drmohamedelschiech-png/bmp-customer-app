@@ -68,6 +68,7 @@ class _AppShellState extends State<AppShell> {
       AccountScreen(
         addresses: addresses,
         session: session,
+        app: app,
       ),
     ];
 
@@ -119,3 +120,4 @@ class _AppShellState extends State<AppShell> {
     );
   }
 }
+

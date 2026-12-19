@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../state/address_state.dart';
+import '../state/app_state.dart';
 import '../state/customer_session_state.dart';
 import 'addresses_screen.dart';
 import 'otp_login_screen.dart';
@@ -11,10 +13,30 @@ class AccountScreen extends StatelessWidget {
     super.key,
     required this.addresses,
     required this.session,
+    required this.app,
   });
 
   final AddressState addresses;
   final CustomerSessionState session;
+  final AppState app;
+
+  static const branchWhatsApp = {
+    'خسرو': '201055595481',
+    'حيدر': '201550080997',
+  };
+
+  Future<void> _contactBranch(BuildContext context) async {
+    final number = branchWhatsApp[app.selectedBranch] ?? branchWhatsApp['خسرو']!;
+    final opened = await launchUrl(
+      Uri.parse('https://wa.me/$number'),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح واتساب على هذا الجهاز.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -138,22 +160,36 @@ class AccountScreen extends StatelessWidget {
                 },
               ),
             ),
-            for (final item in [
-              (Icons.stars_outlined, 'BMP Customer Club'),
-              (Icons.support_agent_outlined, 'خدمة العملاء'),
-              (Icons.policy_outlined, 'سياسة الخصوصية والشروط'),
-            ])
-              Card(
-                child: ListTile(
-                  leading: Icon(
-                    item.$1,
-                    color: const Color(0xFF9A793B),
-                  ),
-                  title: Text(item.$2),
-                  trailing: const Icon(Icons.chevron_left),
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.support_agent_outlined,
+                  color: Color(0xFF9A793B),
                 ),
+                title: const Text('خدمة العملاء'),
+                subtitle: Text('واتساب فرع ${app.selectedBranch}'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => _contactBranch(context),
               ),
+            ),
+            const Card(
+              child: ListTile(
+                enabled: false,
+                leading: Icon(Icons.stars_outlined),
+                title: Text('BMP Customer Club'),
+                trailing: Text('قريبًا'),
+              ),
+            ),
+            const Card(
+              child: ListTile(
+                enabled: false,
+                leading: Icon(Icons.policy_outlined),
+                title: Text('سياسة الخصوصية والشروط'),
+                trailing: Text('قريبًا'),
+              ),
+            ),
           ],
         ),
       );
 }
+
