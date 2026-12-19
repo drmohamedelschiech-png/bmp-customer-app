@@ -1,3 +1,4 @@
+
 name: Apply account screen fix
 
 # One-shot helper: writes the prepared account-screen change onto the
@@ -9,6 +10,8 @@ on:
   workflow_dispatch:
   push:
     branches: [Fix-Android-permission]
+    paths:
+      - '.github/workflows/Apply-account-fix.yml'
 
 permissions:
   contents: write
@@ -54,4 +57,3 @@ jobs:
           git commit -m "Account screen: wire customer service to the branch WhatsApp, mark club and privacy as coming soon"
           git push origin HEAD:Fix-Android-permission
           echo "Pushed to Fix-Android-permission. No build was started by this workflow."
-
