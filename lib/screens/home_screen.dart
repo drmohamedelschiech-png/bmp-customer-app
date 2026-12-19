@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
+import '../widgets/notifications_bell.dart';
 import '../widgets/product_card.dart';
 import '../widgets/section_title.dart';
 
@@ -20,6 +21,7 @@ class HomeScreen extends StatelessWidget {
           Text('BMP PHARMACIES', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF10213D), letterSpacing: .5)),
           Text('عائلتك الثانية', style: TextStyle(color: Color(0xFF9A793B), fontSize: 12)),
         ])),
+        NotificationsBell(),
       ]),
       const SizedBox(height: 14),
       InkWell(
