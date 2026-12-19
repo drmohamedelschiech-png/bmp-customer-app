@@ -1,3 +1,4 @@
+
 name: Phase 1 order notifications
 
 # Writes the prepared notification code onto Fix-Android-permission and commits
@@ -5,11 +6,9 @@ name: Phase 1 order notifications
 # It runs when this file itself is committed to the branch, or by hand.
 # Safe to re-run: if the files already match, it commits nothing.
 
-onon:
+on:
   push:
     branches: [Fix-Android-permission]
-  workflow_dispatch: paths:
-      - '.github/workflows/phase1-order-notifications.yml'
   workflow_dispatch:
 
 permissions:
@@ -56,3 +55,4 @@ jobs:
           git commit -m "Home: notifications bell and notifications list for new orders"
           git push origin HEAD:Fix-Android-permission
           echo "Pushed to Fix-Android-permission. No build was started by this workflow."
+
