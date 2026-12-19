@@ -1,0 +1,58 @@
+name: Phase 1 order notifications
+
+# Writes the prepared notification code onto Fix-Android-permission and commits
+# it there. It never touches main and never builds or releases anything.
+# It runs when this file itself is committed to the branch, or by hand.
+# Safe to re-run: if the files already match, it commits nothing.
+
+on:
+  push:
+    branches: [Fix-Android-permission]
+    paths:
+      - '.github/workflows/phase1-order-notifications.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Fix-Android-permission
+        uses: actions/checkout@v4
+        with:
+          ref: Fix-Android-permission
+
+      - name: Refuse to run on any other branch
+        run: |
+          set -euo pipefail
+          branch="$(git rev-parse --abbrev-ref HEAD)"
+          echo "Checked out: $branch"
+          if [ "$branch" != "Fix-Android-permission" ]; then
+            echo "Refusing to run on $branch."
+            exit 1
+          fi
+
+      - name: Write the prepared files
+        run: |
+          set -euo pipefail
+          printf '%s' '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' | base64 -d | tar xzf - -C .
+          echo "Wrote: lib/services/notification_service.dart lib/screens/notifications_screen.dart lib/widgets/notifications_bell.dart lib/screens/home_screen.dart"
+
+      - name: Commit and push only if something changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- lib; then
+            echo "Already applied: the branch already contains these exact files. Nothing to commit."
+            exit 0
+          fi
+          echo "Files that changed:"
+          git diff --stat -- lib
+          git add lib/services/notification_service.dart lib/screens/notifications_screen.dart lib/widgets/notifications_bell.dart lib/screens/home_screen.dart
+          git commit -m "Home: notifications bell and notifications list for new orders"
+          git push origin HEAD:Fix-Android-permission
+          echo "Pushed to Fix-Android-permission. No build was started by this workflow."
