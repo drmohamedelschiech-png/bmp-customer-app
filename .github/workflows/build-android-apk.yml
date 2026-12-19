@@ -30,6 +30,9 @@ jobs:
             flutter create --platforms=android --org com.bmp.pharmacies --project-name bmp_customer_app .
           fi
 
+      - name: Add INTERNET permission to the release manifest
+        run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <application#' android/app/src/main/AndroidManifest.xml
+
       - name: Install dependencies
         run: flutter pub get
 
