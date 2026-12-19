@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'screens/app_shell.dart';
 
 Future<void> main() async {
@@ -27,21 +28,25 @@ class BmpCustomerApp extends StatelessWidget {
     return MaterialApp(
       title: 'BMP Pharmacies',
       debugShowCheckedModeBanner: false,
+
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: beige,
+
         colorScheme: ColorScheme.fromSeed(
           seedColor: navy,
           primary: navy,
           secondary: gold,
           surface: Colors.white,
         ),
+
         appBarTheme: const AppBarTheme(
           backgroundColor: beige,
           foregroundColor: navy,
           elevation: 0,
           centerTitle: false,
         ),
+
         cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 0,
@@ -52,7 +57,27 @@ class BmpCustomerApp extends StatelessWidget {
             ),
           ),
         ),
+
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: Color(0xFFE7E0D4),
+            ),
+          ),
+
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: Color(0xFFE7E0D4),
+            ),
+          ),
+        ),
       ),
+
       home: const Directionality(
         textDirection: TextDirection.rtl,
         child: AppShell(),
