@@ -77,12 +77,16 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   Future<void> login() async {
     if (!validEmail(email.text)) {
-      setState(() => error = 'أدخل بريدًا إلكترونيًا صحيحًا.');
+      setState(() {
+        error = 'أدخل بريدًا إلكترونيًا صحيحًا.';
+      });
       return;
     }
 
     if (password.text.isEmpty) {
-      setState(() => error = 'أدخل كلمة المرور.');
+      setState(() {
+        error = 'أدخل كلمة المرور.';
+      });
       return;
     }
 
@@ -100,6 +104,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
       if (supabase.auth.currentUser?.emailConfirmedAt == null) {
         await supabase.auth.signOut();
+
         throw const AuthException(
           'يرجى تأكيد بريدك الإلكتروني أولًا.',
         );
@@ -107,29 +112,41 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
       await finishLogin();
     } on AuthException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message);
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'تعذر تسجيل الدخول. حاول مرة أخرى.');
+        setState(() {
+          error = 'تعذر تسجيل الدخول. حاول مرة أخرى.';
+        });
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
   }
 
   Future<void> register() async {
     if (!validEmail(email.text)) {
-      setState(() => error = 'أدخل بريدًا إلكترونيًا صحيحًا.');
+      setState(() {
+        error = 'أدخل بريدًا إلكترونيًا صحيحًا.';
+      });
       return;
     }
 
     if (password.text.length < 8) {
-      setState(() => error = 'كلمة المرور يجب ألا تقل عن 8 أحرف.');
+      setState(() {
+        error = 'كلمة المرور يجب ألا تقل عن 8 أحرف.';
+      });
       return;
     }
 
     if (password.text != confirmPassword.text) {
-      setState(() => error = 'كلمتا المرور غير متطابقتين.');
+      setState(() {
+        error = 'كلمتا المرور غير متطابقتين.';
+      });
       return;
     }
 
@@ -157,19 +174,27 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         });
       }
     } on AuthException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message);
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'تعذر إنشاء الحساب. حاول مرة أخرى.');
+        setState(() {
+          error = 'تعذر إنشاء الحساب. حاول مرة أخرى.';
+        });
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
   }
 
   Future<void> verifyCode(OtpType type) async {
     if (!RegExp(r'^[0-9]{6}$').hasMatch(code.text.trim())) {
-      setState(() => error = 'أدخل رمز التحقق المكوّن من 6 أرقام.');
+      setState(() {
+        error = 'أدخل رمز التحقق المكوّن من 6 أرقام.';
+      });
       return;
     }
 
@@ -197,19 +222,27 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         });
       }
     } on AuthException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message);
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'تعذر التحقق من الرمز. حاول مرة أخرى.');
+        setState(() {
+          error = 'تعذر التحقق من الرمز. حاول مرة أخرى.';
+        });
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
   }
 
   Future<void> sendRecoveryCode() async {
     if (!validEmail(email.text)) {
-      setState(() => error = 'أدخل البريد الإلكتروني المسجل.');
+      setState(() {
+        error = 'أدخل البريد الإلكتروني المسجل.';
+      });
       return;
     }
 
@@ -232,24 +265,34 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
             'إذا كان البريد مسجلًا، ستصلك رسالة استعادة. أدخل رمز الاستعادة الموجود بها.';
       });
     } on AuthException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message);
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'تعذر إرسال رسالة الاستعادة.');
+        setState(() {
+          error = 'تعذر إرسال رسالة الاستعادة.';
+        });
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
   }
 
   Future<void> updatePassword() async {
     if (password.text.length < 8) {
-      setState(() => error = 'كلمة المرور يجب ألا تقل عن 8 أحرف.');
+      setState(() {
+        error = 'كلمة المرور يجب ألا تقل عن 8 أحرف.';
+      });
       return;
     }
 
     if (password.text != confirmPassword.text) {
-      setState(() => error = 'كلمتا المرور غير متطابقتين.');
+      setState(() {
+        error = 'كلمتا المرور غير متطابقتين.';
+      });
       return;
     }
 
@@ -265,13 +308,19 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
       await finishLogin();
     } on AuthException catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted) {
+        setState(() => error = e.message);
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'تعذر تحديث كلمة المرور.');
+        setState(() {
+          error = 'تعذر تحديث كلمة المرور.';
+        });
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
   }
 
@@ -304,11 +353,13 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         labelText: label,
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
-          onPressed: () {
-            setState(() {
-              obscurePassword = !obscurePassword;
-            });
-          },
+          onPressed: busy
+              ? null
+              : () {
+                  setState(() {
+                    obscurePassword = !obscurePassword;
+                  });
+                },
           icon: Icon(
             obscurePassword
                 ? Icons.visibility_outlined
@@ -321,14 +372,17 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final needsPassword = mode == AuthMode.login ||
+    final needsPassword =
+        mode == AuthMode.login ||
         mode == AuthMode.register ||
         mode == AuthMode.newPassword;
 
-    final needsConfirm = mode == AuthMode.register ||
+    final needsConfirm =
+        mode == AuthMode.register ||
         mode == AuthMode.newPassword;
 
-    final needsCode = mode == AuthMode.verifySignup ||
+    final needsCode =
+        mode == AuthMode.verifySignup ||
         mode == AuthMode.verifyRecovery;
 
     return Scaffold(
@@ -339,12 +393,15 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         padding: const EdgeInsets.all(22),
         children: [
           const SizedBox(height: 18),
+
           const Icon(
             Icons.verified_user_outlined,
             size: 58,
             color: Color(0xFFC6A15B),
           ),
+
           const SizedBox(height: 18),
+
           const Text(
             'حسابك في BMP',
             textAlign: TextAlign.center,
@@ -354,7 +411,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
               color: Color(0xFF10213D),
             ),
           ),
+
           const SizedBox(height: 8),
+
           Text(
             mode == AuthMode.login
                 ? 'سجل دخولك بالبريد الإلكتروني وكلمة المرور.'
@@ -365,6 +424,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
               height: 1.6,
             ),
           ),
+
           const SizedBox(height: 26),
 
           TextField(
@@ -491,11 +551,14 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                   : () => changeMode(AuthMode.recovery),
               child: const Text('نسيت كلمة المرور؟'),
             ),
+
             TextButton(
               onPressed: busy
                   ? null
                   : () => changeMode(AuthMode.register),
-              child: const Text('ليس لديك حساب؟ إنشاء حساب جديد'),
+              child: const Text(
+                'ليس لديك حساب؟ إنشاء حساب جديد',
+              ),
             ),
           ],
 
@@ -504,7 +567,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
               onPressed: busy
                   ? null
                   : () => changeMode(AuthMode.login),
-              child: const Text('لديك حساب بالفعل؟ تسجيل الدخول'),
+              child: const Text(
+                'لديك حساب بالفعل؟ تسجيل الدخول',
+              ),
             ),
 
           if (mode == AuthMode.recovery)
@@ -525,6 +590,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                         mode = mode == AuthMode.verifySignup
                             ? AuthMode.register
                             : AuthMode.recovery;
+
                         code.clear();
                         error = null;
                         message = null;
@@ -534,297 +600,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
             ),
 
           const SizedBox(height: 16),
-          const Text(
-            'حسابك محمي بواسطة Supabase.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.black45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-        const SizedBox(height: 14),
-            TextField(
-              controller: code,
-              enabled: !busy,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: const InputDecoration(
-                labelText: 'رمز التحقق',
-                hintText: '000000',
-                prefixIcon: Icon(Icons.password),
-              ),
-            ),
-          ],
 
-          if (message != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              message!,
-              style: const TextStyle(
-                color: Color(0xFF28764A),
-                height: 1.5,
-              ),
-            ),
-          ],
-
-          if (error != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFEEEE),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                error!,
-                style: const TextStyle(
-                  color: Color(0xFF9E3B3B),
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 18),
-
-          SizedBox(
-            height: 50,
-            child: FilledButton(
-              onPressed: busy
-                  ? null
-                  : switch (mode) {
-                      AuthMode.login => login,
-                      AuthMode.register => register,
-                      AuthMode.verifySignup =>
-                        () => verifyCode(OtpType.signup),
-                      AuthMode.recovery => sendRecoveryCode,
-                      AuthMode.verifyRecovery =>
-                        () => verifyCode(OtpType.recovery),
-                      AuthMode.newPassword => updatePassword,
-                    },
-              child: busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : Text(
-                      switch (mode) {
-                        AuthMode.login => 'تسجيل الدخول',
-                        AuthMode.register => 'إنشاء الحساب',
-                        AuthMode.verifySignup => 'تأكيد البريد',
-                        AuthMode.recovery => 'إرسال رسالة الاستعادة',
-                        AuthMode.verifyRecovery => 'تحقق من الرمز',
-                        AuthMode.newPassword => 'حفظ كلمة المرور',
-                      },
-                    ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          if (mode == AuthMode.login) ...[
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.recovery),
-              child: const Text('نسيت كلمة المرور؟'),
-            ),
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.register),
-              child: const Text('ليس لديك حساب؟ إنشاء حساب جديد'),
-            ),
-          ],
-
-          if (mode == AuthMode.register)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.login),
-              child: const Text('لديك حساب بالفعل؟ تسجيل الدخول'),
-            ),
-
-          if (mode == AuthMode.recovery)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.login),
-              child: const Text('العودة لتسجيل الدخول'),
-            ),
-
-          if (mode == AuthMode.verifySignup ||
-              mode == AuthMode.verifyRecovery)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () {
-                      setState(() {
-                        mode = mode == AuthMode.verifySignup
-                            ? AuthMode.register
-                            : AuthMode.recovery;
-                        code.clear();
-                        error = null;
-                        message = null;
-                      });
-                    },
-              child: const Text('العودة'),
-            ),
-
-          const SizedBox(height: 16),
-          const Text(
-            'حسابك محمي بواسطة Supabase.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.black45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-   if (needsCode) ...[
-            const SizedBox(height: 14),
-            TextField(
-              controller: code,
-              enabled: !busy,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'رمز التحقق',
-                hintText: '000000',
-                prefixIcon: Icon(Icons.password),
-              ),
-            ),
-          ],
-
-          if (message != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              message!,
-              style: const TextStyle(
-                color: Color(0xFF28764A),
-                height: 1.5,
-              ),
-            ),
-          ],
-
-          if (error != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFEEEE),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                error!,
-                style: const TextStyle(
-                  color: Color(0xFF9E3B3B),
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 18),
-
-          SizedBox(
-            height: 50,
-            child: FilledButton(
-              onPressed: busy
-                  ? null
-                  : switch (mode) {
-                      AuthMode.login => login,
-                      AuthMode.register => register,
-                      AuthMode.verifySignup => verifySignup,
-                      AuthMode.recovery => sendRecoveryCode,
-                      AuthMode.verifyRecovery =>
-                        () => verifyPhoneCode(OtpType.sms),
-                      AuthMode.newPassword => updatePassword,
-                    },
-              child: busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : Text(
-                      switch (mode) {
-                        AuthMode.login => 'تسجيل الدخول',
-                        AuthMode.register => 'إنشاء الحساب',
-                        AuthMode.verifySignup => 'تأكيد الحساب',
-                        AuthMode.recovery => 'إرسال رمز الاستعادة',
-                        AuthMode.verifyRecovery => 'تحقق من الرمز',
-                        AuthMode.newPassword => 'حفظ كلمة المرور',
-                      },
-                    ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          if (mode == AuthMode.login) ...[
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.recovery),
-              child: const Text('نسيت كلمة المرور؟'),
-            ),
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.register),
-              child: const Text('ليس لديك حساب؟ إنشاء حساب جديد'),
-            ),
-          ],
-
-          if (mode == AuthMode.register)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.login),
-              child: const Text('لديك حساب بالفعل؟ تسجيل الدخول'),
-            ),
-
-          if (mode == AuthMode.recovery)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => changeMode(AuthMode.login),
-              child: const Text('العودة لتسجيل الدخول'),
-            ),
-
-          if (mode == AuthMode.verifySignup ||
-              mode == AuthMode.verifyRecovery)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () {
-                      setState(() {
-                        mode = mode == AuthMode.verifySignup
-                            ? AuthMode.register
-                            : AuthMode.recovery;
-                        code.clear();
-                        error = null;
-                        message = null;
-                      });
-                    },
-              child: const Text('العودة'),
-            ),
-
-          const SizedBox(height: 16),
           const Text(
             'حسابك محمي بواسطة Supabase.',
             textAlign: TextAlign.center,
