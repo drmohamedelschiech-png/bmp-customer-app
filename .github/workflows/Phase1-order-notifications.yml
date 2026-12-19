@@ -5,10 +5,10 @@ name: Phase 1 order notifications
 # It runs when this file itself is committed to the branch, or by hand.
 # Safe to re-run: if the files already match, it commits nothing.
 
-on:
+onon:
   push:
     branches: [Fix-Android-permission]
-    paths:
+  workflow_dispatch: paths:
       - '.github/workflows/phase1-order-notifications.yml'
   workflow_dispatch:
 
