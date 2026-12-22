@@ -303,7 +303,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           );
                           return;
                         }
-                        widget.cart.add(product);
+                        if (!widget.cart.add(product)) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'الحد الأقصى ٥ قطع من نفس المنتج.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('تمت الإضافة إلى السلة'),
