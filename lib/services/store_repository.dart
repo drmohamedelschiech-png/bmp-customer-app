@@ -62,38 +62,33 @@ class StoreRepository {
         AppState.fallbackBranchIds['خسرو']!;
   }
 
+  static const int _pageSize = 1000;
+
   Future<List<Product>> loadBranchProducts(String branchName) async {
     final branchId = await resolveBranchId(branchName);
 
-    final availability = await _client
-        .from('inventory_available')
-        .select('product_id')
-        .eq('branch_id', branchId);
-
-    final availableIds = <String>{};
-    for (final raw in (availability as List)) {
-      if (raw is! Map) continue;
-      final id = raw['product_id'];
-      if (id != null) availableIds.add('$id');
-    }
-    if (availableIds.isEmpty) return <Product>[];
-
-    final response = await _client
-        .from('products')
-        .select('id,name,category,description,selling_price')
-        .eq('is_active', true)
-        .inFilter('id', availableIds.toList());
-
     final loaded = <Product>[];
-    for (final raw in (response as List)) {
-      if (raw is! Map) continue;
-      final row = Map<String, dynamic>.from(raw);
-      loaded.add(
-        Product.fromJson(
-          row,
-          availableQuantity: CartState.maxPerItem.toDouble(),
-        ),
-      );
+    var from = 0;
+    var more = true;
+    while (more) {
+      final page = await _client
+          .from('store_products')
+          .select('id,name,category,description,selling_price')
+          .eq('branch_id', branchId)
+          .range(from, from + _pageSize - 1);
+
+      final rows = (page as List).whereType<Map>().toList();
+      for (final row in rows) {
+        loaded.add(
+          Product.fromJson(
+            Map<String, dynamic>.from(row),
+            availableQuantity: CartState.maxPerItem.toDouble(),
+          ),
+        );
+      }
+
+      more = rows.length == _pageSize;
+      from += _pageSize;
     }
 
     return loaded;
