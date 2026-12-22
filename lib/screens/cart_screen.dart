@@ -165,7 +165,7 @@ class CartScreen extends StatelessWidget {
 
                 const SizedBox(height: 10),
 
-                Card(
+                const Card(
                   child: ListTile(
                     leading: const Icon(
                       Icons.payments_outlined,
