@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,6 +8,8 @@ import '../state/cart_state.dart';
 import '../state/customer_session_state.dart';
 import '../services/order_service.dart';
 import 'addresses_screen.dart';
+import 'orders_screen.dart';
+import 'otp_login_screen.dart';
 
 class CheckoutReviewScreen extends StatefulWidget {
   const CheckoutReviewScreen({
@@ -25,13 +26,12 @@ class CheckoutReviewScreen extends StatefulWidget {
   final CustomerSessionState session;
 
   @override
-  State<CheckoutReviewScreen> createState() =>
-      _CheckoutReviewScreenState();
+  State<CheckoutReviewScreen> createState() => _CheckoutReviewScreenState();
 }
 
-class _CheckoutReviewScreenState
-    extends State<CheckoutReviewScreen> {
+class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
   final supabase = Supabase.instance.client;
+  final notesController = TextEditingController();
 
   late final Future<List<Map<String, dynamic>>> branchesFuture;
   bool submitting = false;
@@ -40,6 +40,12 @@ class _CheckoutReviewScreenState
   void initState() {
     super.initState();
     branchesFuture = _loadBranches();
+  }
+
+  @override
+  void dispose() {
+    notesController.dispose();
+    super.dispose();
   }
 
   Future<List<Map<String, dynamic>>> _loadBranches() async {
@@ -58,20 +64,13 @@ class _CheckoutReviewScreenState
   Map<String, dynamic>? _findChosenBranch(
     List<Map<String, dynamic>> branches,
   ) {
-    final selected = _normalizeBranch(
-      widget.app.selectedBranch,
-    );
+    final selected = _normalizeBranch(widget.app.selectedBranch);
 
     for (final branch in branches) {
-      final name = _normalizeBranch(
-        (branch['name'] ?? '').toString(),
-      );
+      final name = _normalizeBranch((branch['name'] ?? '').toString());
+      final code = _normalizeBranch((branch['code'] ?? '').toString());
 
-      final code = _normalizeBranch(
-        (branch['code'] ?? '').toString(),
-      );
-
-      if (selected == name || selected == code) {
+      if (selected == name || selected == code || name.contains(selected)) {
         return branch;
       }
     }
@@ -83,9 +82,9 @@ class _CheckoutReviewScreenState
   Widget build(BuildContext context) {
     final products = widget.cart.selectedProducts;
     final address = widget.addresses.selected;
-    final delivery =
-        widget.app.fulfillment == 'توصيل للمنزل';
+    final delivery = widget.app.fulfillment == 'توصيل للمنزل';
     final total = widget.cart.subtotal;
+    final isAuthenticated = supabase.auth.currentSession != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -102,13 +101,10 @@ class _CheckoutReviewScreenState
                   ListTile(
                     title: Text(
                       p.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
-                      '${widget.cart.items[p.id]} × '
-                      '${p.price.toStringAsFixed(2)} ج.م',
+                      '${widget.cart.items[p.id]} × ${p.price.toStringAsFixed(2)} ج.م',
                     ),
                     trailing: Text(
                       '${(p.price * (widget.cart.items[p.id] ?? 0)).toStringAsFixed(2)} ج.م',
@@ -117,15 +113,12 @@ class _CheckoutReviewScreenState
               ],
             ),
           ),
-
           const SizedBox(height: 14),
-
           _sectionTitle('الفرع'),
           FutureBuilder<List<Map<String, dynamic>>>(
             future: branchesFuture,
             builder: (context, snapshot) {
-              if (snapshot.connectionState ==
-                  ConnectionState.waiting) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Card(
                   child: ListTile(
                     leading: CircularProgressIndicator(),
@@ -152,26 +145,20 @@ class _CheckoutReviewScreenState
                     color: Color(0xFFC6A15B),
                   ),
                   title: Text(
-                    chosen?['name']?.toString() ??
-                        widget.app.selectedBranch,
+                    chosen?['name']?.toString() ?? widget.app.selectedBranch,
                   ),
                   subtitle: Text(
                     chosen == null
                         ? 'لم يتم العثور على الفرع المختار.'
-                        : '${chosen['address'] ?? ''}\n'
-                            'كود الفرع: ${chosen['code'] ?? ''}',
+                        : '${chosen['address'] ?? ''}\nكود الفرع: ${chosen['code'] ?? ''}',
                   ),
                   isThreeLine: true,
                 ),
               );
             },
           ),
-
           const SizedBox(height: 14),
-
-          _sectionTitle(
-            delivery ? 'عنوان التوصيل' : 'الاستلام من الفرع',
-          ),
+          _sectionTitle(delivery ? 'عنوان التوصيل' : 'الاستلام من الفرع'),
           Card(
             child: ListTile(
               leading: Icon(
@@ -189,28 +176,22 @@ class _CheckoutReviewScreenState
               ),
               subtitle: Text(
                 delivery
-                    ? (address?.fullAddress ??
-                        'أضف عنوانًا قبل متابعة الطلب')
+                    ? (address?.fullAddress ?? 'أضف عنوانًا قبل متابعة الطلب')
                     : 'سيتم الاستلام من الفرع المختار.',
               ),
-              trailing: delivery
-                  ? const Icon(Icons.chevron_left)
-                  : null,
+              trailing: delivery ? const Icon(Icons.chevron_left) : null,
               onTap: delivery
                   ? () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => AddressesScreen(
-                            state: widget.addresses,
-                          ),
+                          builder: (_) =>
+                              AddressesScreen(state: widget.addresses),
                         ),
                       )
                   : null,
             ),
           ),
-
           const SizedBox(height: 14),
-
           _sectionTitle('طريقة الدفع'),
           Card(
             child: ListTile(
@@ -221,15 +202,22 @@ class _CheckoutReviewScreenState
               title: Text(widget.app.payment),
               subtitle: Text(
                 widget.app.payment == 'دفع إلكتروني'
-                    ? 'سيتم تسجيل طريقة الدفع الإلكتروني، '
-                        'لكن بوابة التحصيل غير مفعلة بعد.'
+                    ? 'سيتم تسجيل طريقة الدفع الإلكتروني، لكن بوابة التحصيل غير مفعلة بعد.'
                     : 'الدفع نقدًا.',
               ),
             ),
           ),
-
           const SizedBox(height: 14),
-
+          _sectionTitle('ملاحظات الطلب (اختياري)'),
+          TextField(
+            controller: notesController,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              hintText: 'مثال: الاتصال قبل التوصيل، أو علامة مميزة للعنوان',
+              prefixIcon: Icon(Icons.note_alt_outlined),
+            ),
+          ),
+          const SizedBox(height: 14),
           _sectionTitle('ملخص الحساب'),
           Card(
             child: Padding(
@@ -238,14 +226,10 @@ class _CheckoutReviewScreenState
                 children: [
                   _priceLine('قيمة المنتجات', total),
                   const Divider(height: 22),
-                  _priceLine(
-                    'الإجمالي المبدئي',
-                    total,
-                    bold: true,
-                  ),
+                  _priceLine('الإجمالي المبدئي', total, bold: true),
                   const SizedBox(height: 8),
                   const Text(
-                    'لا تشمل هذه القيمة رسوم التوصيل أو الخصومات.',
+                    'لا تشمل هذه القيمة رسوم التوصيل أو الخصومات التي قد يضيفها الصيدلي.',
                     style: TextStyle(
                       fontSize: 11,
                       color: Colors.black54,
@@ -256,33 +240,44 @@ class _CheckoutReviewScreenState
               ),
             ),
           ),
-
           const SizedBox(height: 16),
-
-          FilledButton(
-            onPressed: submitting
-                ? null
-                : () => _attemptSubmit(
-                      delivery,
-                      address,
-                      products,
+          if (!isAuthenticated)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => OtpLoginScreen(session: widget.session),
                     ),
-            child: submitting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
-                  )
-                : const Text('تأكيد الطلب'),
+                  );
+                  if (mounted) setState(() {});
+                },
+                icon: const Icon(Icons.login),
+                label: const Text('سجّل الدخول لإتمام الطلب'),
+              ),
+            ),
+          SizedBox(
+            height: 50,
+            child: FilledButton(
+              onPressed: submitting
+                  ? null
+                  : () => _attemptSubmit(delivery, address, products),
+              child: submitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('تأكيد الطلب'),
+            ),
           ),
-
           const SizedBox(height: 8),
-
           const Text(
-            'سيتم تسجيل الطلب على خادم BMP، '
-            'ويظل قيد المراجعة حتى اعتماده.',
+            'سيتم تسجيل الطلب على خادم BMP، ويظل قيد المراجعة حتى اعتماده.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,
@@ -312,14 +307,19 @@ class _CheckoutReviewScreenState
 
     if (products.any((p) => p.requiresPrescription)) {
       _message(
-        'توجد منتجات تتطلب وصفة طبية. '
-        'يجب مراجعتها واعتمادها بواسطة صيدلي.',
+        'توجد منتجات تتطلب وصفة طبية. أرسل صورة الروشتة من تبويب الروشتة ليراجعها الصيدلي.',
       );
       return;
     }
 
     if (supabase.auth.currentSession == null) {
       _message('سجّل الدخول أولًا قبل إنشاء الطلب.');
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => OtpLoginScreen(session: widget.session),
+        ),
+      );
+      if (mounted) setState(() {});
       return;
     }
 
@@ -331,21 +331,18 @@ class _CheckoutReviewScreenState
 
       if (chosen == null || chosen['id'] == null) {
         throw Exception(
-          'تعذر تحديد الفرع المختار. '
-          'تأكد من اختيار خسرو أو حيدر.',
+          'تعذر تحديد الفرع المختار. تأكد من اختيار خسرو أو حيدر.',
         );
       }
 
+      final notes = notesController.text.trim();
       final result = await OrderService().createOrder(
         branchId: chosen['id'].toString(),
         fulfillmentType: delivery ? 'delivery' : 'pickup',
         paymentMethod:
-            widget.app.payment == 'دفع إلكتروني'
-                ? 'electronic'
-                : 'cash',
-        deliveryAddress:
-            delivery ? address.fullAddress.toString() : null,
-        customerNotes: null,
+            widget.app.payment == 'دفع إلكتروني' ? 'electronic' : 'cash',
+        deliveryAddress: delivery ? address.fullAddress.toString() : null,
+        customerNotes: notes.isEmpty ? null : notes,
         items: {
           for (final product in products)
             product: widget.cart.items[product.id] ?? 0,
@@ -354,16 +351,47 @@ class _CheckoutReviewScreenState
 
       if (!mounted) return;
 
-      final orderNumber =
-          result['order_number'] ??
+      final orderNumber = result['order_number'] ??
           result['orderNumber'] ??
           result['id'] ??
           '';
 
       widget.cart.clear();
 
-      _message(
-        'تم إرسال طلبك بنجاح. رقم الطلب: $orderNumber',
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(
+            Icons.check_circle_rounded,
+            color: Color(0xFF28764A),
+            size: 46,
+          ),
+          title: const Text('تم إرسال طلبك بنجاح'),
+          content: Text(
+            'رقم الطلب: $orderNumber\nسيقوم صيدلي فرع ${widget.app.selectedBranch} بمراجعة الطلب وتأكيده.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(height: 1.6),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                Navigator.pop(context);
+              },
+              child: const Text('العودة للمتجر'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                );
+              },
+              child: const Text('متابعة طلباتي'),
+            ),
+          ],
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -376,9 +404,7 @@ class _CheckoutReviewScreenState
   }
 
   void _message(String value) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
   Widget _sectionTitle(String value) {
@@ -405,16 +431,12 @@ class _CheckoutReviewScreenState
       children: [
         Text(
           label,
-          style: TextStyle(
-            fontWeight:
-                bold ? FontWeight.w900 : FontWeight.normal,
-          ),
+          style: TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.normal),
         ),
         Text(
           '${amount.toStringAsFixed(2)} ج.م',
           style: TextStyle(
-            fontWeight:
-                bold ? FontWeight.w900 : FontWeight.w600,
+            fontWeight: bold ? FontWeight.w900 : FontWeight.w600,
             color: const Color(0xFF10213D),
           ),
         ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
@@ -30,11 +29,23 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    session.restore();
+    session.addListener(_onSessionChange);
+    session.restore().then((_) {
+      if (session.isAuthenticated) {
+        addresses.loadRemote();
+      }
+    });
+  }
+
+  void _onSessionChange() {
+    if (session.isAuthenticated) {
+      addresses.loadRemote();
+    }
   }
 
   @override
   void dispose() {
+    session.removeListener(_onSessionChange);
     session.dispose();
     addresses.dispose();
     cart.dispose();
@@ -49,22 +60,22 @@ class _AppShellState extends State<AppShell> {
         cart: cart,
         app: app,
         onShop: () => setState(() => index = 1),
+        onOpenPrescription: () => setState(() => index = 3),
       ),
-
       ShopScreen(
         cart: cart,
         app: app,
       ),
-
       CartScreen(
         cart: cart,
         app: app,
         addresses: addresses,
         session: session,
       ),
-
-      const PrescriptionScreen(),
-
+      PrescriptionScreen(
+        app: app,
+        session: session,
+      ),
       AccountScreen(
         addresses: addresses,
         session: session,
@@ -79,7 +90,6 @@ class _AppShellState extends State<AppShell> {
           children: screens,
         ),
       ),
-
       bottomNavigationBar: AnimatedBuilder(
         animation: cart,
         builder: (context, _) => NavigationBar(
@@ -120,4 +130,3 @@ class _AppShellState extends State<AppShell> {
     );
   }
 }
-

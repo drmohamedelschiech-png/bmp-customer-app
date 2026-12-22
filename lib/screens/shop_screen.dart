@@ -1,8 +1,7 @@
-
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/product.dart';
+import '../services/store_repository.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../widgets/product_card.dart';
@@ -22,14 +21,15 @@ class ShopScreen extends StatefulWidget {
 }
 
 class _ShopScreenState extends State<ShopScreen> {
-  String category = 'الكل';
-  String query = '';
+  final storeRepo = StoreRepository();
 
+  String query = '';
+  String _lastBranch = '';
   List<Product> allProducts = [];
   bool loading = false;
   String? sourceNote;
 
-  final categories = [
+  static const _defaultCategories = [
     'الكل',
     'أدوية',
     'فيتامينات',
@@ -37,82 +37,48 @@ class _ShopScreenState extends State<ShopScreen> {
     'منتجات',
   ];
 
-  String get branchId {
-    return widget.app.selectedBranch == 'حيدر'
-        ? 'a69061cf-d605-4a61-8889-2fdd06e1587e'
-        : 'a81d9398-b82c-46b4-ba48-feebc0865e16';
-  }
-
   @override
   void initState() {
     super.initState();
-    widget.app.addListener(_onBranchChanged);
+    _lastBranch = widget.app.selectedBranch;
+    widget.app.addListener(_onAppStateChanged);
     _loadRemoteProducts();
   }
 
   @override
   void dispose() {
-    widget.app.removeListener(_onBranchChanged);
+    widget.app.removeListener(_onAppStateChanged);
     super.dispose();
   }
 
-  void _onBranchChanged() {
-    _loadRemoteProducts();
+  void _onAppStateChanged() {
+    if (widget.app.selectedBranch != _lastBranch) {
+      _lastBranch = widget.app.selectedBranch;
+      _loadRemoteProducts();
+    } else if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _loadRemoteProducts() async {
+    final branch = widget.app.selectedBranch;
     setState(() {
       loading = true;
-      sourceNote = 'جاري تحميل منتجات ${widget.app.selectedBranch}...';
+      sourceNote = 'جاري تحميل منتجات $branch...';
     });
 
     try {
-      final response = await Supabase.instance.client
-          .from('products')
-          .select(
-            'id,name,category,description,selling_price,'
-            'inventory!inner(quantity,reserved_quantity,branch_id)',
-          )
-          .eq('is_active', true)
-          .eq('inventory.branch_id', branchId);
-
-      final loadedProducts = <Product>[];
-
-      for (final row in response) {
-        final inventoryRows = row['inventory'] as List? ?? [];
-
-        double availableQuantity = 0;
-
-        for (final inventory in inventoryRows) {
-          final quantity = inventory['quantity'] is num
-              ? (inventory['quantity'] as num).toDouble()
-              : double.tryParse('${inventory['quantity']}') ?? 0;
-
-          final reserved = inventory['reserved_quantity'] is num
-              ? (inventory['reserved_quantity'] as num).toDouble()
-              : 0;
-
-          availableQuantity += quantity - reserved;
-        }
-
-        if (availableQuantity > 0) {
-          loadedProducts.add(Product.fromJson(row));
-        }
-      }
-
+      final loadedProducts = await storeRepo.loadBranchProducts(branch);
       if (!mounted) return;
-
       setState(() {
         allProducts = loadedProducts;
-        sourceNote =
-            '${allProducts.length} منتج متاح في فرع ${widget.app.selectedBranch}';
+        sourceNote = '${allProducts.length} منتج متاح في فرع $branch';
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-
       setState(() {
         allProducts = [];
-        sourceNote = 'تعذر تحميل المنتجات من الخادم. حاول مرة أخرى.';
+        sourceNote = 'تعذر تحميل المنتجات من الخادم. اسحب للتحديث.';
       });
     } finally {
       if (mounted) {
@@ -121,35 +87,236 @@ class _ShopScreenState extends State<ShopScreen> {
     }
   }
 
+  List<String> get _categories {
+    final set = <String>{..._defaultCategories};
+    for (final p in allProducts) {
+      if (p.category.trim().isNotEmpty) {
+        set.add(p.category.trim());
+      }
+    }
+    return set.toList();
+  }
+
+  void _showProductDetails(Product product) {
+    int qty = 1;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F0E8),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.medication_outlined,
+                        size: 34,
+                        color: Color(0xFFC6A15B),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.name,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF10213D),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            product.category,
+                            style: const TextStyle(
+                              color: Colors.black54,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (product.description.trim().isNotEmpty) ...[
+                  Text(
+                    product.description,
+                    style: const TextStyle(height: 1.6, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    Text(
+                      '${product.price.toStringAsFixed(2)} ج.م',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF10213D),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (product.availableQuantity != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF5EE),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'متاح: ${product.availableQuantity!.toStringAsFixed(0)}',
+                          style: const TextStyle(
+                            color: Color(0xFF28764A),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (product.requiresPrescription) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF5E6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          color: Color(0xFFC18A2D),
+                          size: 18,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'هذا المنتج يتطلب وصفة طبية ومراجعة صيدلي قبل الصرف.',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    IconButton.outlined(
+                      onPressed: qty > 1
+                          ? () => setModalState(() => qty--)
+                          : null,
+                      icon: const Icon(Icons.remove),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        '$qty',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    IconButton.outlined(
+                      onPressed: () {
+                        final max = product.availableQuantity;
+                        if (max == null || qty < max) {
+                          setModalState(() => qty++);
+                        }
+                      },
+                      icon: const Icon(Icons.add),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () {
+                          for (var i = 0; i < qty; i++) {
+                            widget.cart.add(product);
+                          }
+                          Navigator.pop(sheetContext);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'تمت إضافة $qty × ${product.name} إلى السلة',
+                              ),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          'إضافة (${(product.price * qty).toStringAsFixed(0)} ج.م)',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final activeCategory = widget.app.selectedCategory;
     final products = allProducts.where((p) {
       final matchesCategory =
-          category == 'الكل' || p.category == category;
-
-      final matchesQuery =
-          p.name.toLowerCase().contains(query.toLowerCase());
-
+          activeCategory == 'الكل' || p.category == activeCategory;
+      final q = query.trim().toLowerCase();
+      final matchesQuery = q.isEmpty ||
+          p.name.toLowerCase().contains(q) ||
+          p.description.toLowerCase().contains(q) ||
+          p.category.toLowerCase().contains(q);
       return matchesCategory && matchesQuery;
     }).toList();
 
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(18, 18, 18, 8),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              'المتجر',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF10213D),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'المتجر',
+                  style: TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF10213D),
+                  ),
+                ),
               ),
-            ),
+              Chip(
+                avatar: const Icon(
+                  Icons.storefront_outlined,
+                  size: 16,
+                  color: Color(0xFF9A793B),
+                ),
+                label: Text('فرع ${widget.app.selectedBranch}'),
+              ),
+            ],
           ),
         ),
-
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: TextField(
@@ -160,7 +327,6 @@ class _ShopScreenState extends State<ShopScreen> {
             onChanged: (v) => setState(() => query = v),
           ),
         ),
-
         if (sourceNote != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 7, 18, 0),
@@ -168,67 +334,67 @@ class _ShopScreenState extends State<ShopScreen> {
               alignment: Alignment.centerRight,
               child: Text(
                 sourceNote!,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: Colors.black45,
-                ),
+                style: const TextStyle(fontSize: 10, color: Colors.black45),
               ),
             ),
           ),
-
-        if (loading)
-          const LinearProgressIndicator(minHeight: 2),
-
+        if (loading) const LinearProgressIndicator(minHeight: 2),
         const SizedBox(height: 8),
-
         SizedBox(
           height: 42,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            children: categories.map((c) {
+            children: _categories.map((c) {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ChoiceChip(
                   label: Text(c),
-                  selected: category == c,
-                  onSelected: (_) => setState(() => category = c),
+                  selected: activeCategory == c,
+                  onSelected: (_) => widget.app.setCategory(c),
                 ),
               );
             }).toList(),
           ),
         ),
-
         Expanded(
-          child: loading && allProducts.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : products.isEmpty
-                  ? const Center(
-                      child: Text('لا توجد منتجات متاحة في هذا الفرع'),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(14),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: .69,
+          child: RefreshIndicator(
+            onRefresh: _loadRemoteProducts,
+            child: loading && allProducts.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : products.isEmpty
+                    ? ListView(
+                        children: const [
+                          SizedBox(height: 120),
+                          Center(
+                            child: Text('لا توجد منتجات متاحة بهذا البحث'),
+                          ),
+                        ],
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(14),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: .66,
+                        ),
+                        itemCount: products.length,
+                        itemBuilder: (_, i) => ProductCard(
+                          product: products[i],
+                          onTap: () => _showProductDetails(products[i]),
+                          onAdd: () {
+                            widget.cart.add(products[i]);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('تمت الإضافة إلى السلة'),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                      itemCount: products.length,
-                      itemBuilder: (_, i) => ProductCard(
-                        product: products[i],
-                        onAdd: () {
-                          widget.cart.add(products[i]);
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('تمت الإضافة إلى السلة'),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+          ),
         ),
       ],
     );
