@@ -7,8 +7,6 @@ name: Phase 1 order notifications
 # Safe to re-run: if the files already match, it commits nothing.
 
 on:
-  push:
-    branches: [Fix-Android-permission]
   workflow_dispatch:
 
 permissions:
