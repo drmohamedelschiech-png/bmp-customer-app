@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/product.dart';
 import '../state/app_state.dart';
+import '../state/cart_state.dart';
 
 class StoreBranchInfo {
   const StoreBranchInfo({
@@ -63,36 +64,36 @@ class StoreRepository {
 
   Future<List<Product>> loadBranchProducts(String branchName) async {
     final branchId = await resolveBranchId(branchName);
+
+    final availability = await _client
+        .from('inventory_available')
+        .select('product_id')
+        .eq('branch_id', branchId);
+
+    final availableIds = <String>{};
+    for (final raw in (availability as List)) {
+      if (raw is! Map) continue;
+      final id = raw['product_id'];
+      if (id != null) availableIds.add('$id');
+    }
+    if (availableIds.isEmpty) return <Product>[];
+
     final response = await _client
         .from('products')
-        .select(
-          'id,name,category,description,selling_price,'
-          'inventory!inner(quantity,reserved_quantity,branch_id)',
-        )
+        .select('id,name,category,description,selling_price')
         .eq('is_active', true)
-        .eq('inventory.branch_id', branchId);
+        .inFilter('id', availableIds.toList());
 
     final loaded = <Product>[];
     for (final raw in (response as List)) {
       if (raw is! Map) continue;
       final row = Map<String, dynamic>.from(raw);
-      final inventoryRows = row['inventory'] as List? ?? const [];
-
-      double available = 0;
-      for (final inv in inventoryRows) {
-        if (inv is! Map) continue;
-        final qty = inv['quantity'] is num
-            ? (inv['quantity'] as num).toDouble()
-            : double.tryParse('${inv['quantity']}') ?? 0;
-        final reserved = inv['reserved_quantity'] is num
-            ? (inv['reserved_quantity'] as num).toDouble()
-            : double.tryParse('${inv['reserved_quantity']}') ?? 0;
-        available += qty - reserved;
-      }
-
-      if (available > 0) {
-        loaded.add(Product.fromJson(row, availableQuantity: available));
-      }
+      loaded.add(
+        Product.fromJson(
+          row,
+          availableQuantity: CartState.maxPerItem.toDouble(),
+        ),
+      );
     }
 
     return loaded;
