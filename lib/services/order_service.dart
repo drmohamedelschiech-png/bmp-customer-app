@@ -1,4 +1,3 @@
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/product.dart';
 
@@ -23,6 +22,16 @@ class OrderService {
 
     if (items.entries.any((e) => e.value <= 0)) {
       throw Exception('تأكد من كميات المنتجات.');
+    }
+
+    final previewItem = items.keys.where(
+      (product) => demoProducts.any((demo) => demo.id == product.id),
+    );
+    if (previewItem.isNotEmpty) {
+      throw Exception(
+        'في السلة منتج معاينة غير متاح للطلب: ${previewItem.first.name}. '
+        'احذفه من السلة واطلب من المنتجات المتاحة في المتجر.',
+      );
     }
 
     final result = await _client.rpc(
