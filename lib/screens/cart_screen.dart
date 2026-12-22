@@ -167,12 +167,12 @@ class CartScreen extends StatelessWidget {
 
                 const Card(
                   child: ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.payments_outlined,
                       color: Color(0xFFC6A15B),
                     ),
-                    title: const Text('طريقة الدفع'),
-                    subtitle: const Text(
+                    title: Text('طريقة الدفع'),
+                    subtitle: Text(
                       'نقدي عند الاستلام. الدفع الإلكتروني هيتاح قريبًا.',
                     ),
                   ),
