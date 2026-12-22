@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
@@ -165,11 +164,17 @@ class CartScreen extends StatelessWidget {
 
                 const SizedBox(height: 10),
 
-                _selector(
-                  'طريقة الدفع',
-                  app.payment,
-                  ['نقدي عند الاستلام', 'دفع إلكتروني'],
-                  app.setPayment,
+                Card(
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.payments_outlined,
+                      color: Color(0xFFC6A15B),
+                    ),
+                    title: const Text('طريقة الدفع'),
+                    subtitle: const Text(
+                      'نقدي عند الاستلام. الدفع الإلكتروني هيتاح قريبًا.',
+                    ),
+                  ),
                 ),
 
                 const SizedBox(height: 16),
