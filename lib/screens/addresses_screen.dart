@@ -167,9 +167,18 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       apartment: apartment.text.trim(),
                       notes: notes.text.trim(),
                     );
-                    await widget.state.addAndPersist(address);
+                    final saved = await widget.state.addAndPersist(address);
                     if (sheetContext.mounted) {
                       Navigator.pop(sheetContext);
+                    }
+                    if (!saved && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'اتحفظ العنوان على الجهاز بس. هيتزامن مع حسابك أول ما يتفعّل جدول العناوين.',
+                          ),
+                        ),
+                      );
                     }
                   },
                   child: const Text('حفظ العنوان'),
