@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import '../models/product.dart';
 
 class CartState extends ChangeNotifier {
+  // The client can no longer see exact stock; the order RPC is what
+  // rejects anything above what the branch really has.
+  static const int maxPerItem = 5;
+
   final Map<String, int> _items = {};
   final Map<String, Product> _products = {};
   Map<String, int> get items => Map.unmodifiable(_items);
@@ -18,10 +22,13 @@ class CartState extends ChangeNotifier {
       sum + (lookup[e.key]?.price ?? 0) * e.value);
   }
 
-  void add(Product product) {
+  bool add(Product product) {
+    final current = _items[product.id] ?? 0;
+    if (current >= maxPerItem) return false;
     _products[product.id] = product;
     _items.update(product.id, (q) => q + 1, ifAbsent: () => 1);
     notifyListeners();
+    return true;
   }
 
   void decrement(Product product) {
