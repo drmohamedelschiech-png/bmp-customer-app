@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/owner_service.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../state/address_state.dart';
@@ -10,6 +11,7 @@ import 'shop_screen.dart';
 import 'cart_screen.dart';
 import 'prescription_screen.dart';
 import 'account_screen.dart';
+import 'owner_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -25,6 +27,9 @@ class _AppShellState extends State<AppShell> {
   final app = AppState();
   final addresses = AddressState();
   final session = CustomerSessionState();
+  final ownerService = OwnerService();
+
+  bool isOwner = false;
 
   @override
   void initState() {
@@ -34,12 +39,22 @@ class _AppShellState extends State<AppShell> {
       if (session.isAuthenticated) {
         addresses.loadRemote();
       }
+      _loadOwner();
     });
   }
 
   void _onSessionChange() {
     if (session.isAuthenticated) {
       addresses.loadRemote();
+    }
+    _loadOwner();
+  }
+
+  Future<void> _loadOwner() async {
+    final owner = await ownerService.isOwner();
+    if (!mounted) return;
+    if (owner != isOwner) {
+      setState(() => isOwner = owner);
     }
   }
 
@@ -81,19 +96,25 @@ class _AppShellState extends State<AppShell> {
         session: session,
         app: app,
       ),
+      if (isOwner)
+        OwnerScreen(
+          app: app,
+        ),
     ];
+
+    final safeIndex = index < screens.length ? index : 0;
 
     return Scaffold(
       body: SafeArea(
         child: IndexedStack(
-          index: index,
+          index: safeIndex,
           children: screens,
         ),
       ),
       bottomNavigationBar: AnimatedBuilder(
         animation: cart,
         builder: (context, _) => NavigationBar(
-          selectedIndex: index,
+          selectedIndex: safeIndex,
           onDestinationSelected: (value) {
             setState(() => index = value);
           },
@@ -124,6 +145,12 @@ class _AppShellState extends State<AppShell> {
               icon: Icon(Icons.person_outline),
               label: 'حسابي',
             ),
+            if (isOwner)
+              const NavigationDestination(
+                icon: Icon(Icons.admin_panel_settings_outlined),
+                selectedIcon: Icon(Icons.admin_panel_settings),
+                label: 'الأونر',
+              ),
           ],
         ),
       ),
