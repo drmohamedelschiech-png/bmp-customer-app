@@ -3,6 +3,7 @@ import '../models/product.dart';
 import '../services/store_repository.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
+import '../widgets/banner_carousel.dart';
 import '../widgets/notifications_bell.dart';
 import '../widgets/product_card.dart';
 import '../widgets/section_title.dart';
@@ -132,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            const BannerCarousel(),
             InkWell(
               borderRadius: BorderRadius.circular(15),
               onTap: () => _chooseBranch(context, widget.app),
