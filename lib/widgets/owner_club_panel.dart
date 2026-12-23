@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/club_service.dart';
+import '../services/stamp_service.dart';
 
 class OwnerClubPanel extends StatefulWidget {
   const OwnerClubPanel({super.key, this.service});
@@ -87,6 +88,16 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const IssueCardSection(),
+        const Divider(height: 1),
+        Expanded(child: _requestsList()),
+      ],
+    );
+  }
+
+  Widget _requestsList() {
     return FutureBuilder<List<ClubRequest>>(
       future: _requests,
       builder: (context, snapshot) {
@@ -159,6 +170,197 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
           },
         );
       },
+    );
+  }
+}
+
+class IssueCardSection extends StatefulWidget {
+  const IssueCardSection({super.key, this.service});
+
+  final StampService? service;
+
+  @override
+  State<IssueCardSection> createState() => _IssueCardSectionState();
+}
+
+class _IssueCardSectionState extends State<IssueCardSection> {
+  late final StampService _service = widget.service ?? StampService();
+  final searchController = TextEditingController();
+
+  List<StampCustomer>? results;
+  bool searching = false;
+  bool issuing = false;
+  String? error;
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    final query = searchController.text.trim();
+    if (query.length < 3) {
+      setState(() => error = 'اكتب ٣ حروف على الأقل من الاسم أو رقم الموبايل.');
+      return;
+    }
+    setState(() {
+      searching = true;
+      error = null;
+    });
+    try {
+      final found = await _service.searchCustomers(query);
+      if (!mounted) return;
+      setState(() => results = found);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = 'تعذر البحث: $e');
+    } finally {
+      if (mounted) setState(() => searching = false);
+    }
+  }
+
+  Future<void> _pickTier(StampCustomer customer) async {
+    final tier = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'فئة كارت ${customer.fullName}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            for (final tier in clubTiers)
+              ListTile(
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(tier),
+                onTap: () => Navigator.of(sheetContext).pop(tier),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (tier == null) return;
+
+    setState(() => issuing = true);
+    try {
+      final cardNumber = await _service.issueCard(
+        userId: customer.userId,
+        tier: tier,
+        fullName: customer.fullName,
+        phone: customer.phone,
+      );
+      if (!mounted) return;
+      await _search();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cardNumber.isEmpty
+                ? 'العميل عنده كارت بالفعل.'
+                : 'اتصدر كارت $tier لـ ${customer.fullName}: $cardNumber',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر إصدار الكارت: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => issuing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final found = results;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'إصدار كارت',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF10213D),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'دوّر على العميل بالموبايل أو الاسم واختار الفئة. كارت واحد لكل عميل.',
+            style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.5),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: searchController,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                  decoration: const InputDecoration(
+                    labelText: 'الموبايل أو الاسم',
+                    prefixIcon: Icon(Icons.search),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: searching || issuing ? null : _search,
+                child: const Text('بحث'),
+              ),
+            ],
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              error!,
+              style: const TextStyle(color: Color(0xFF9E3B3B), height: 1.5),
+            ),
+          ],
+          if (found != null && found.isEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'مفيش عميل بالاسم أو الرقم ده.',
+              style: TextStyle(color: Colors.black54),
+            ),
+          ],
+          if (found != null)
+            for (final customer in found)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.person_outline,
+                  color: Color(0xFF9A793B),
+                ),
+                title: Text(
+                  customer.fullName.isEmpty ? 'عميل' : customer.fullName,
+                ),
+                subtitle: Text(
+                  customer.hasCard
+                      ? '${customer.phone} • عنده كارت '
+                          '${customer.tier} ${customer.cardNumber}'
+                      : customer.phone,
+                ),
+                trailing: customer.hasCard
+                    ? const Icon(Icons.verified_outlined, size: 18)
+                    : const Icon(Icons.add_circle_outline),
+                onTap: issuing ? null : () => _pickTier(customer),
+              ),
+        ],
+      ),
     );
   }
 }
