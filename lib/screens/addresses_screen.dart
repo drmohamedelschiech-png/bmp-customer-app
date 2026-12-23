@@ -104,7 +104,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                         onPressed: () async {
                           final removed =
                               await state.removeAndPersist(address.id);
-                          if (!mounted) return;
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
