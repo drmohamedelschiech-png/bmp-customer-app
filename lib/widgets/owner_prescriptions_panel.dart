@@ -8,7 +8,9 @@ import '../state/app_state.dart';
 ///
 /// The image is shown through a short-lived signed URL from the private
 /// `prescriptions` bucket, and the owner writes the reply and the quoted
-/// total back to the same row the customer sees.
+/// total back to the same row the customer sees. When an image cannot be
+/// shown, the row says why and shows the stored path instead of staying
+/// silent.
 class OwnerPrescriptionsPanel extends StatefulWidget {
   const OwnerPrescriptionsPanel({super.key, required this.app, this.service});
 
@@ -195,7 +197,10 @@ class _OwnerPrescriptionsPanelState extends State<OwnerPrescriptionsPanel> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _thumb(record.imagePath),
+                _PrescriptionImage(
+                  record: record,
+                  sign: _service.prescriptionImageUrl,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -258,35 +263,162 @@ class _OwnerPrescriptionsPanelState extends State<OwnerPrescriptionsPanel> {
     );
   }
 
-  Widget _thumb(String path) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: 78,
-        height: 78,
-        child: FutureBuilder<String?>(
-          future: _service.prescriptionImageUrl(path),
-          builder: (context, snapshot) {
-            final url = snapshot.data;
-            if (url == null) {
-              return Container(
-                color: const Color(0xFFF5EFE2),
-                child: const Icon(
-                  Icons.description_outlined,
-                  color: Color(0xFFC6A15B),
-                ),
-              );
-            }
-            return Image.network(url, fit: BoxFit.cover);
-          },
-        ),
-      ),
-    );
-  }
-
   String _date(DateTime dt) {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(dt.day)}/${two(dt.month)}/${dt.year} '
         '${two(dt.hour)}:${two(dt.minute)}';
+  }
+}
+
+/// The prescription photo, signed once and shown with a real error when the
+/// storage layer or the network refuses it.
+class _PrescriptionImage extends StatefulWidget {
+  const _PrescriptionImage({required this.record, required this.sign});
+
+  final PrescriptionRecord record;
+  final Future<String?> Function(String path) sign;
+
+  @override
+  State<_PrescriptionImage> createState() => _PrescriptionImageState();
+}
+
+class _PrescriptionImageState extends State<_PrescriptionImage> {
+  static const double _size = 92;
+
+  String? _url;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final url = await widget.sign(widget.record.imagePath);
+      if (!mounted) return;
+      setState(() {
+        _url = url;
+        _loading = false;
+        if (url == null) {
+          _error = widget.record.imagePath.isEmpty
+              ? 'الروشتة دي محفوظة بدون مسار صورة.'
+              : 'التخزين رفض إنشاء رابط للصورة.';
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _url = null;
+        _loading = false;
+        _error = '$error';
+      });
+    }
+  }
+
+  void _failFromNetwork() {
+    if (_error != null) return;
+    setState(() {
+      _url = null;
+      _error = 'تعذر تحميل الصورة من التخزين.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: _size,
+            height: _size,
+            child: _content(),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 6),
+          SizedBox(
+            width: _size,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF9E3B3B),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                SelectableText(
+                  widget.record.imagePath.isEmpty
+                      ? '(بدون مسار)'
+                      : widget.record.imagePath,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    color: Colors.black45,
+                  ),
+                ),
+                TextButton(
+                  onPressed: _load,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 28),
+                  ),
+                  child: const Text(
+                    'حاول تاني',
+                    style: TextStyle(fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _content() {
+    if (_loading) {
+      return const ColoredBox(
+        color: Color(0xFFF5EFE2),
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    final url = _url;
+    if (url == null) {
+      return const ColoredBox(
+        color: Color(0xFFF5EFE2),
+        child: Icon(Icons.broken_image_outlined, color: Color(0xFF9E3B3B)),
+      );
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _failFromNetwork();
+        });
+        return const ColoredBox(
+          color: Color(0xFFF5EFE2),
+          child: Icon(Icons.broken_image_outlined, color: Color(0xFF9E3B3B)),
+        );
+      },
+    );
   }
 }
