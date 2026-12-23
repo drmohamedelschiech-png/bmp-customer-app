@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../services/branch_whatsapp.dart';
 import '../services/prescription_service.dart';
 import '../services/store_repository.dart';
 import '../state/app_state.dart';
@@ -121,11 +123,19 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
     try {
       final branchId =
           await storeRepo.resolveBranchId(widget.app.selectedBranch);
-      await service.submit(
+      final record = await service.submit(
         imageFile: File(selectedImage!.path),
         branchId: branchId,
         customerPhone: phone,
         notes: notesController.text,
+      );
+
+      final branch = widget.app.selectedBranch;
+      final reference =
+          record.id.length > 8 ? record.id.substring(0, 8) : record.id;
+      final opened = await launchUrl(
+        bmpWhatsAppUri(branch, _handoffText(branch, phone, reference)),
+        mode: LaunchMode.externalApplication,
       );
 
       if (!mounted) return;
@@ -133,7 +143,13 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
         selectedImage = null;
         notesController.clear();
       });
-      _showMsg('تم إرسال الروشتة بنجاح إلى فرع ${widget.app.selectedBranch} للمراجعة.');
+      _showMsg(
+        opened
+            ? 'تم إرسال الروشتة إلى فرع $branch، وفتحنا واتساب الفرع '
+                'لتأكيد الإرسال (مرجع $reference).'
+            : 'تم إرسال الروشتة إلى فرع $branch. تعذر فتح واتساب '
+                'على هذا الجهاز، والفرع شايف الطلب في التطبيق.',
+      );
       await _loadHistory();
     } catch (e) {
       if (!mounted) return;
@@ -143,6 +159,14 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
         setState(() => submitting = false);
       }
     }
+  }
+
+  String _handoffText(String branch, String phone, String reference) {
+    return 'روشتة جديدة من تطبيق صيدليات BMP\n'
+        'الفرع: $branch\n'
+        'رقم العميل: $phone\n'
+        'مرجع الروشتة: $reference\n'
+        'الصورة مرفوعة في التطبيق، برجاء مراجعتها وإبلاغ العميل بالتكلفة.';
   }
 
   void _showMsg(String text) {
