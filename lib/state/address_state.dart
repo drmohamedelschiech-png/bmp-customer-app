@@ -110,8 +110,14 @@ class AddressState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> removeAndPersist(String id) async {
+  /// Removes the address here and on the server.
+  ///
+  /// Returns false when the server refused the delete: the address is gone
+  /// from this screen but will come back on the next load, so the caller has
+  /// to say that instead of showing a clean removal.
+  Future<bool> removeAndPersist(String id) async {
     final user = _client.auth.currentUser;
+    var removedOnServer = true;
     if (user != null && syncedWithServer) {
       try {
         await _client
@@ -120,9 +126,10 @@ class AddressState extends ChangeNotifier {
             .eq('id', id)
             .eq('user_id', user.id);
       } catch (_) {
-        // Still remove locally for responsiveness.
+        removedOnServer = false;
       }
     }
     remove(id);
+    return removedOnServer;
   }
 }
