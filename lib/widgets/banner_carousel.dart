@@ -4,6 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../services/banner_service.dart';
 
+const bundledBanners = <String>[
+  'assets/ui/banner_club.jpg',
+  'assets/ui/banner_athar.jpg',
+  'assets/ui/banner_vip.jpg',
+  'assets/ui/banner_branches.jpg',
+];
+
+class _Slide {
+  const _Slide({this.url, this.asset});
+
+  final String? url;
+  final String? asset;
+}
+
 class BannerCarousel extends StatefulWidget {
   const BannerCarousel({super.key, this.service});
 
@@ -18,23 +32,34 @@ class _BannerCarouselState extends State<BannerCarousel> {
   final PageController _controller = PageController();
 
   Timer? _timer;
-  List<BannerSlide> _slides = const <BannerSlide>[];
+  List<_Slide> _slides = const <_Slide>[];
   int _index = 0;
-  bool _loaded = false;
 
   @override
   void initState() {
     super.initState();
+    _slides = bundledBanners
+        .map((asset) => _Slide(asset: asset))
+        .toList(growable: false);
     _load();
   }
 
   Future<void> _load() async {
-    final slides = await _service.load();
+    final remote = await _service.load();
     if (!mounted) return;
+    if (remote.isEmpty) {
+      _startTimer();
+      return;
+    }
     setState(() {
-      _slides = slides;
-      _loaded = true;
+      _slides = remote
+          .map((slide) => _Slide(url: slide.url))
+          .toList(growable: false);
+      _index = 0;
     });
+    if (_controller.hasClients) {
+      _controller.jumpToPage(0);
+    }
     _startTimer();
   }
 
@@ -59,18 +84,44 @@ class _BannerCarouselState extends State<BannerCarousel> {
     super.dispose();
   }
 
+  Widget _slideImage(_Slide slide) {
+    if (slide.asset != null) {
+      return Image.asset(slide.asset!, fit: BoxFit.cover);
+    }
+    return Image.network(
+      slide.url ?? '',
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return const ColoredBox(
+          color: Color(0xFFF5F0E6),
+          child: Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        return const ColoredBox(color: Color(0xFFF5F0E6));
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!_loaded || _slides.isEmpty) return const SizedBox.shrink();
+    if (_slides.isEmpty) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Column(
         children: [
           AspectRatio(
-            aspectRatio: 2.5,
+            aspectRatio: 1.6,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               child: Listener(
                 onPointerDown: (_) => _timer?.cancel(),
                 onPointerUp: (_) => _startTimer(),
@@ -79,30 +130,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                   controller: _controller,
                   itemCount: _slides.length,
                   onPageChanged: (value) => setState(() => _index = value),
-                  itemBuilder: (context, i) {
-                    return Image.network(
-                      _slides[i].url,
-                      fit: BoxFit.cover,
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) return child;
-                        return const ColoredBox(
-                          color: Color(0xFFF5F0E6),
-                          child: Center(
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        return const ColoredBox(color: Color(0xFFF5F0E6));
-                      },
-                    );
-                  },
+                  itemBuilder: (context, i) => _slideImage(_slides[i]),
                 ),
               ),
             ),
