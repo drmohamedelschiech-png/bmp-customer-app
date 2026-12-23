@@ -458,7 +458,8 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
           ),
           title: const Text('تم إرسال طلبك بنجاح'),
           content: Text(
-            'رقم الطلب: $orderNumber\nسيقوم صيدلي فرع ${widget.app.selectedBranch} بمراجعة الطلب وتأكيده.',
+            '${orderNumber.isEmpty ? 'تم تسجيل الطلب، والخادم لم يرجع رقمًا له. ابعته للفرع لو محتاج تتابعه.' : 'رقم الطلب: $orderNumber'}\n'
+            'سيقوم صيدلي فرع ${widget.app.selectedBranch} بمراجعة الطلب وتأكيده.',
             textAlign: TextAlign.center,
             style: const TextStyle(height: 1.6),
           ),
