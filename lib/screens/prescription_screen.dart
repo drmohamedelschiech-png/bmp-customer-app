@@ -7,6 +7,7 @@ import '../services/branch_whatsapp.dart';
 import '../services/prescription_service.dart';
 import '../services/store_repository.dart';
 import '../widgets/prescription_thumb.dart';
+import '../widgets/prescription_viewer.dart';
 import '../state/app_state.dart';
 import '../state/customer_session_state.dart';
 import 'otp_login_screen.dart';
@@ -389,6 +390,11 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                               PrescriptionThumb(
                                 path: rx.imagePath,
                                 size: 46,
+                                onTap: () => PrescriptionViewer.open(
+                                  context,
+                                  path: rx.imagePath,
+                                  caption: _formatDate(rx.createdAt),
+                                ),
                               ),
                               const SizedBox(width: 10),
                               const Icon(
