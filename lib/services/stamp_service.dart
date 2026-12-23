@@ -46,13 +46,9 @@ class StampService {
   final SupabaseClient _client;
 
   Future<int> myCount() async {
-    try {
-      final result = await _client.rpc('stamp_my');
-      if (result is Map) return stampToInt(result['count']);
-    } catch (_) {
-      // The stamps table may not be migrated yet.
-    }
-    return 0;
+    final result = await _client.rpc('stamp_my');
+    if (result is Map) return stampToInt(result['count']);
+    throw Exception('لم يرجع الخادم عدد الأختام.');
   }
 
   Future<List<StampCustomer>> searchCustomers(String query) async {
@@ -76,7 +72,7 @@ class StampService {
       },
     );
     if (result is Map) return stampToInt(result['count']);
-    return 0;
+    throw Exception('لم يرجع الخادم عدد الأختام بعد الإضافة.');
   }
 
   Future<void> reset(String userId) async {
@@ -102,6 +98,6 @@ class StampService {
       },
     );
     if (result is Map) return '${result['card_number'] ?? ''}';
-    return '';
+    throw Exception('لم يرجع الخادم نتيجة إصدار الكارت.');
   }
 }
