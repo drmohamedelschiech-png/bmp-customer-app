@@ -161,7 +161,7 @@ class BmpClubCard extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Expanded(child: _fields()),
+                        Expanded(child: _memberPanel()),
                         const SizedBox(width: 8),
                         _tierBlock(),
                       ],
@@ -204,6 +204,12 @@ class BmpClubCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(width: 10),
+        Container(
+          width: 1,
+          height: 22,
+          color: Colors.white.withValues(alpha: .35),
         ),
         const Spacer(),
         Column(
@@ -345,88 +351,37 @@ class BmpClubCard extends StatelessWidget {
     );
   }
 
-  Widget _fields() {
+  Widget _memberPanel() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        _field(
-          label: 'رقم العضوية',
-          icon: Icons.credit_card,
-          value: cardNumber.isEmpty ? 'BMP00000001' : cardNumber,
+        Text(
+          fullName.isEmpty ? 'عميل BMP' : fullName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.right,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            height: 1.2,
+          ),
         ),
-        const SizedBox(height: 6),
-        _field(
-          label: 'اسم العميل',
-          icon: Icons.person,
-          value: fullName.isEmpty ? '—' : fullName,
+        const SizedBox(height: 5),
+        Text(
+          cardNumber.isEmpty ? 'BMP00000001' : cardNumber,
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+          style: TextStyle(
+            color: _metal[0],
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1,
+            height: 1.2,
+          ),
         ),
       ],
-    );
-  }
-
-  Widget _field({
-    required String label,
-    required IconData icon,
-    required String value,
-  }) {
-    return SizedBox(
-      height: 28,
-      child: Row(
-        children: [
-          Container(
-            width: 88,
-            height: 28,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: _metal,
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 11, color: _ink),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    height: 1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Container(
-              height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              alignment: Alignment.centerLeft,
-              decoration: BoxDecoration(
-                color: _fieldWhite,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textDirection: TextDirection.rtl,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -485,12 +440,12 @@ class _SheenPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final body = Path()
-      ..moveTo(0, size.height * 0.70)
+      ..moveTo(0, size.height * 0.80)
       ..quadraticBezierTo(
         size.width * 0.45,
-        size.height * 0.58,
+        size.height * 0.70,
         size.width,
-        size.height * 0.74,
+        size.height * 0.84,
       )
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
@@ -506,12 +461,12 @@ class _SheenPainter extends CustomPainter {
     );
 
     final edge = Path()
-      ..moveTo(0, size.height * 0.70)
+      ..moveTo(0, size.height * 0.80)
       ..quadraticBezierTo(
         size.width * 0.45,
-        size.height * 0.58,
+        size.height * 0.70,
         size.width,
-        size.height * 0.74,
+        size.height * 0.84,
       );
     canvas.drawPath(
       edge,
