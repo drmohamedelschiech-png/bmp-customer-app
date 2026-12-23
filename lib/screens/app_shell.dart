@@ -17,11 +17,6 @@ import 'owner_screen.dart';
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
-  @override
-  State<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends State<AppShell> {
   static _AppShellState? _current;
 
   static void openCartTab() {
@@ -33,6 +28,11 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
   int index = 0;
 
   final cart = CartState();
@@ -46,7 +46,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    _current = this;
+    AppShell._current = this;
     session.addListener(_onSessionChange);
     session.restore().then((_) {
       if (session.isAuthenticated) {
@@ -75,8 +75,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
-    if (_current == this) {
-      _current = null;
+    if (AppShell._current == this) {
+      AppShell._current = null;
     }
     session.removeListener(_onSessionChange);
     session.dispose();
