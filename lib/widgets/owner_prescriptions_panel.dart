@@ -220,6 +220,16 @@ class _OwnerPrescriptionsPanelState extends State<OwnerPrescriptionsPanel> {
                           color: Colors.black54,
                         ),
                       ),
+                      if (record.branchId.trim().isEmpty) ...[
+                        const SizedBox(height: 4),
+                        const Text(
+                          'الفرع: غير محدد',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF9E3B3B),
+                          ),
+                        ),
+                      ],
                       if (record.notes.isNotEmpty) ...[
                         const SizedBox(height: 6),
                         Text(
