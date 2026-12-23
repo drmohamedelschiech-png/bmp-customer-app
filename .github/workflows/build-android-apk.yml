@@ -156,6 +156,19 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate launcher icons
+        run: |
+          set -euo pipefail
+          dart run flutter_launcher_icons
+          echo "--- launcher icon files in the android project ---"
+          find android/app/src/main/res -type f -name 'ic_launcher*' -printf '%p %s bytes\n' | sort
+          count=$(find android/app/src/main/res -type f -name 'ic_launcher*.png' | wc -l)
+          echo "launcher icon png files written: $count"
+          if [ "$count" -eq 0 ]; then
+            echo "::error::flutter_launcher_icons wrote no launcher icons, refusing to ship the default icon"
+            exit 1
+          fi
+
       - name: Analyze Dart source
         run: flutter analyze
 
