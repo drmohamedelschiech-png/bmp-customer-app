@@ -264,7 +264,7 @@ class _IssueCardSectionState extends State<IssueCardSection> {
         SnackBar(
           content: Text(
             cardNumber.isEmpty
-                ? 'العميل عنده كارت بالفعل.'
+                ? 'الخادم لم يرجع رقم كارت. راجع الإصدار.'
                 : 'اتصدر كارت $tier لـ ${customer.fullName}: $cardNumber',
           ),
         ),
