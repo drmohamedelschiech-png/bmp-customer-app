@@ -83,14 +83,6 @@ class OwnerService {
     );
   }
 
-  Future<String?> prescriptionImageUrl(String path) async {
-    if (path.isEmpty) return null;
-    try {
-      return await _client.storage
-          .from(PrescriptionService.bucket)
-          .createSignedUrl(path, 600);
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<String?> prescriptionImageUrl(String path) =>
+      PrescriptionService(client: _client).imageUrl(path);
 }
