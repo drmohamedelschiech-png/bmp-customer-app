@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/owner_service.dart';
+import 'prescription_viewer.dart';
 import '../services/prescription_service.dart';
 import '../state/app_state.dart';
 
@@ -332,6 +333,16 @@ class _PrescriptionImageState extends State<_PrescriptionImage> {
     }
   }
 
+  String _caption() {
+    final phone = widget.record.customerPhone.isEmpty
+        ? 'رقم غير مسجل'
+        : widget.record.customerPhone;
+    final d = widget.record.createdAt;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '$phone • ${two(d.day)}/${two(d.month)}/${d.year} '
+        '${two(d.hour)}:${two(d.minute)}';
+  }
+
   void _failFromNetwork() {
     if (_error != null) return;
     setState(() {
@@ -345,12 +356,19 @@ class _PrescriptionImageState extends State<_PrescriptionImage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            width: _size,
-            height: _size,
-            child: _content(),
+        GestureDetector(
+          onTap: () => PrescriptionViewer.open(
+            context,
+            path: widget.record.imagePath,
+            caption: _caption(),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: _size,
+              height: _size,
+              child: _content(),
+            ),
           ),
         ),
         if (_error != null) ...[
