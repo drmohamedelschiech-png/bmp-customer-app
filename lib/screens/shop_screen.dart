@@ -33,6 +33,7 @@ class _ShopScreenState extends State<ShopScreen> {
   List<Product> allProducts = [];
   bool loading = false;
   String? sourceNote;
+  String? searchNote;
 
   static const _defaultCategories = [
     'الكل',
@@ -65,6 +66,7 @@ class _ShopScreenState extends State<ShopScreen> {
     if (term.isEmpty) {
       setState(() {
         searchResults = null;
+        searchNote = null;
         searching = false;
       });
       return;
@@ -80,12 +82,17 @@ class _ShopScreenState extends State<ShopScreen> {
         if (!mounted) return;
         setState(() {
           searchResults = found;
+          searchNote = found.isEmpty
+              ? 'مفيش نتايج للبحث ده في فرع '
+                  '${widget.app.selectedBranch}.'
+              : null;
           searching = false;
         });
       } catch (_) {
         if (!mounted) return;
         setState(() {
           searchResults = const <Product>[];
+          searchNote = 'تعذر البحث في المتجر. اسحب للتحديث وحاول تاني.';
           searching = false;
         });
       }
@@ -373,6 +380,17 @@ class _ShopScreenState extends State<ShopScreen> {
               child: Text(
                 sourceNote!,
                 style: const TextStyle(fontSize: 10, color: Colors.black45),
+              ),
+            ),
+          ),
+        if (searchNote != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 7, 18, 0),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                searchNote!,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF9E3B3B)),
               ),
             ),
           ),
