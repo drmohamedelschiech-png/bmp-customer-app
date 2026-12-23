@@ -1,0 +1,107 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Stamps that fill one loyalty card.
+const int stampsPerCard = 10;
+
+int stampToInt(Object? value) {
+  if (value is num) return value.toInt();
+  return int.tryParse('${value ?? ''}') ?? 0;
+}
+
+class StampCustomer {
+  const StampCustomer({
+    required this.userId,
+    required this.fullName,
+    required this.phone,
+    required this.tier,
+    required this.cardNumber,
+    required this.stamps,
+  });
+
+  final String userId;
+  final String fullName;
+  final String phone;
+  final String tier;
+  final String cardNumber;
+  final int stamps;
+
+  bool get hasCard => cardNumber.isNotEmpty;
+
+  factory StampCustomer.fromJson(Map<String, dynamic> json) {
+    return StampCustomer(
+      userId: '${json['user_id'] ?? ''}',
+      fullName: '${json['full_name'] ?? ''}',
+      phone: '${json['phone'] ?? ''}',
+      tier: '${json['tier'] ?? ''}',
+      cardNumber: '${json['card_number'] ?? ''}',
+      stamps: stampToInt(json['stamps']),
+    );
+  }
+}
+
+class StampService {
+  StampService({SupabaseClient? client})
+      : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
+
+  Future<int> myCount() async {
+    try {
+      final result = await _client.rpc('stamp_my');
+      if (result is Map) return stampToInt(result['count']);
+    } catch (_) {
+      // The stamps table may not be migrated yet.
+    }
+    return 0;
+  }
+
+  Future<List<StampCustomer>> searchCustomers(String query) async {
+    final result = await _client.rpc(
+      'owner_stamp_customers',
+      params: {'p_query': query},
+    );
+    if (result is! List) return const <StampCustomer>[];
+    return result
+        .whereType<Map>()
+        .map((row) => StampCustomer.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  Future<int> add(String userId, String? branchId) async {
+    final result = await _client.rpc(
+      'stamp_add',
+      params: {
+        'p_user_id': userId,
+        'p_branch_id': branchId,
+      },
+    );
+    if (result is Map) return stampToInt(result['count']);
+    return 0;
+  }
+
+  Future<void> reset(String userId) async {
+    await _client.rpc(
+      'stamp_reset',
+      params: {'p_user_id': userId},
+    );
+  }
+
+  Future<String> issueCard({
+    required String userId,
+    required String tier,
+    required String fullName,
+    required String phone,
+  }) async {
+    final result = await _client.rpc(
+      'owner_issue_card',
+      params: {
+        'p_user_id': userId,
+        'p_tier': tier,
+        'p_full_name': fullName,
+        'p_phone': phone,
+      },
+    );
+    if (result is Map) return '${result['card_number'] ?? ''}';
+    return '';
+  }
+}
