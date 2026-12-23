@@ -1,9 +1,14 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/product.dart';
+import '../state/cart_state.dart';
+import 'app_shell.dart';
+
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key});
+  const OrdersScreen({super.key, this.cart});
+
+  final CartState? cart;
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -13,6 +18,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   final SupabaseClient supabase = Supabase.instance.client;
 
   late Future<List<Map<String, dynamic>>> future;
+  bool reordering = false;
 
   @override
   void initState() {
@@ -93,15 +99,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
       case 'pending':
         return 'قيد المراجعة';
       case 'confirmed':
-        return 'تم تأكيد الطلب';
       case 'processing':
-        return 'جارٍ تجهيز الطلب';
+        return 'تم التأكيد';
       case 'ready':
-        return 'جاهز للاستلام';
       case 'out_for_delivery':
-        return 'خرج للتوصيل';
+        return 'جاهز';
       case 'completed':
-        return 'مكتمل';
+      case 'delivered':
+        return 'تم التسليم';
       case 'cancelled':
         return 'ملغي';
       default:
@@ -112,6 +117,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Color _statusColor(String status) {
     switch (status.toLowerCase()) {
       case 'completed':
+      case 'delivered':
         return Colors.green;
       case 'cancelled':
         return Colors.red;
@@ -123,6 +129,75 @@ class _OrdersScreenState extends State<OrdersScreen> {
       default:
         return const Color(0xFFC18A2D);
     }
+  }
+
+  Future<void> _reorder(List<dynamic> items) async {
+    final cart = widget.cart;
+    if (cart == null) return;
+
+    final ids = <String>[];
+    final wanted = <String, int>{};
+    for (final item in items) {
+      if (item is! Map) continue;
+      final id = '${item['product_id'] ?? ''}';
+      if (id.isEmpty) continue;
+      final qty = item['quantity'] is num
+          ? (item['quantity'] as num).toInt()
+          : int.tryParse('${item['quantity']}') ?? 1;
+      ids.add(id);
+      wanted[id] = (wanted[id] ?? 0) + qty;
+    }
+
+    if (ids.isEmpty) {
+      _say('مفيش منتجات في الطلب ده.');
+      return;
+    }
+
+    setState(() => reordering = true);
+
+    try {
+      final rows = await supabase
+          .from('store_products')
+          .select('id,name,category,description,selling_price')
+          .inFilter('id', ids);
+
+      final found = <String>{};
+      for (final row in (rows as List)) {
+        if (row is! Map) continue;
+        final product = Product.fromJson(Map<String, dynamic>.from(row));
+        found.add(product.id);
+        final count = wanted[product.id] ?? 1;
+        for (var i = 0; i < count; i++) {
+          cart.add(product);
+        }
+      }
+
+      final skipped = ids.where((id) => !found.contains(id)).length;
+      final messenger = ScaffoldMessenger.of(context);
+
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      AppShell.openCartTab();
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            skipped == 0
+                ? 'تمت إضافة منتجات الطلب للسلة.'
+                : 'تمت إضافة المتاح، و$skipped منتج مش متاح دلوقتي.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _say('تعذر إعادة الطلب: $error');
+    } finally {
+      if (mounted) setState(() => reordering = false);
+    }
+  }
+
+  void _say(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   String _fulfillmentLabel(String value) {
@@ -277,7 +352,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Row(
                           children: [
                             const Text('حالة الطلب: '),
-                            Expanded(
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _statusColor(status).withOpacity(.12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
                               child: Text(
                                 _statusLabel(status),
                                 style: TextStyle(
@@ -351,6 +434,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                           const Divider(height: 20),
                         ],
+
+                        if (widget.cart != null &&
+                            items is List &&
+                            items.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: OutlinedButton.icon(
+                              onPressed: reordering
+                                  ? null
+                                  : () => _reorder(items),
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('إعادة الطلب'),
+                            ),
+                          ),
 
                         _infoLine(
                           'قيمة المنتجات',
