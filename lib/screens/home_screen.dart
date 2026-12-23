@@ -8,6 +8,7 @@ import '../widgets/branch_gallery.dart';
 import '../widgets/notifications_bell.dart';
 import '../widgets/product_card.dart';
 import '../widgets/section_title.dart';
+import 'services_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -143,6 +144,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 14),
             const BannerCarousel(),
             const BranchGallery(),
+            const SizedBox(height: 18),
+            _servicesShortcuts(context),
             const SizedBox(height: 18),
             InkWell(
               borderRadius: BorderRadius.circular(15),
@@ -415,6 +418,97 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       );
+
+  void _openServices() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ServicesScreen(app: widget.app),
+      ),
+    );
+  }
+
+  Widget _servicesShortcuts(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'خدماتنا',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF10213D),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: _openServices,
+              child: const Text(
+                'كل الخدمات',
+                style: TextStyle(
+                  color: Color(0xFF9A793B),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 88,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: bmpServices.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final service = bmpServices[i];
+              return InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: _openServices,
+                child: Container(
+                  width: 92,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFEAE3D7)),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        service.icon,
+                        color: const Color(0xFF9A793B),
+                        size: 24,
+                      ),
+                      const SizedBox(height: 6),
+                      Expanded(
+                        child: Text(
+                          service.shortcut,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
 
   void _chooseBranch(BuildContext context, AppState app) {
     showModalBottomSheet(
