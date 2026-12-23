@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/branch_whatsapp.dart';
 import '../state/app_state.dart';
 
 /// One service the BMP branches actually offer.
@@ -67,16 +68,9 @@ const List<PharmacyService> bmpServices = [
   ),
 ];
 
-/// WhatsApp numbers of the two branches, as used on the customer service card.
-const Map<String, String> bmpBranchWhatsApp = {
-  'خسرو': '201055595481',
-  'حيدر': '201550080997',
-};
-
 Uri bmpServiceWhatsAppUri(String branch, String serviceName) {
-  final number = bmpBranchWhatsApp[branch] ?? bmpBranchWhatsApp['خسرو']!;
   final text = 'أهلاً BMP، عايز أطلب خدمة $serviceName من فرع $branch';
-  return Uri.parse('https://wa.me/$number?text=${Uri.encodeComponent(text)}');
+  return bmpWhatsAppUri(branch, text);
 }
 
 class ServicesScreen extends StatelessWidget {
