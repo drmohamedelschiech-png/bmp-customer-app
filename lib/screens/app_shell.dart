@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/customer_identity_service.dart';
 import '../services/owner_service.dart';
+import '../services/push_service.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../state/address_state.dart';
@@ -42,6 +43,7 @@ class _AppShellState extends State<AppShell> {
   final addresses = AddressState();
   final session = CustomerSessionState();
   final ownerService = OwnerService();
+  final push = PushService();
 
   bool isOwner = false;
 
@@ -50,10 +52,12 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     AppShell._current = this;
     session.addListener(_onSessionChange);
+    push.start();
     session.restore().then((_) {
       if (session.isAuthenticated) {
         addresses.loadRemote();
         CustomerIdentityService().syncFromAuth();
+        push.register();
       }
       _loadOwner();
     });
@@ -63,6 +67,7 @@ class _AppShellState extends State<AppShell> {
     if (session.isAuthenticated) {
       addresses.loadRemote();
       CustomerIdentityService().syncFromAuth();
+      push.register();
     }
     _loadOwner();
   }
@@ -81,6 +86,7 @@ class _AppShellState extends State<AppShell> {
       AppShell._current = null;
     }
     session.removeListener(_onSessionChange);
+    push.dispose();
     session.dispose();
     addresses.dispose();
     cart.dispose();
