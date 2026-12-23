@@ -64,6 +64,33 @@ class StoreRepository {
 
   static const int _pageSize = 1000;
 
+  Future<List<Product>> searchBranchProducts(
+    String branchName,
+    String query, {
+    int limit = 60,
+  }) async {
+    final term = query.trim();
+    if (term.isEmpty) return const <Product>[];
+
+    final branchId = await resolveBranchId(branchName);
+    final rows = await _client
+        .from('store_products')
+        .select('id,name,category,description,selling_price')
+        .eq('branch_id', branchId)
+        .ilike('name', '%$term%')
+        .limit(limit);
+
+    return (rows as List)
+        .whereType<Map>()
+        .map(
+          (row) => Product.fromJson(
+            Map<String, dynamic>.from(row),
+            availableQuantity: CartState.maxPerItem.toDouble(),
+          ),
+        )
+        .toList();
+  }
+
   Future<List<Product>> loadBranchProducts(String branchName) async {
     final branchId = await resolveBranchId(branchName);
 
