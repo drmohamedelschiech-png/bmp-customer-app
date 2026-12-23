@@ -7,6 +7,7 @@ import '../services/club_service.dart';
 import '../services/customer_identity_service.dart';
 import '../services/stamp_service.dart';
 import '../state/app_state.dart';
+import '../widgets/club_card.dart';
 
 class ClubScreen extends StatefulWidget {
   const ClubScreen({super.key, this.service, this.app});
@@ -287,10 +288,11 @@ class _ClubScreenState extends State<ClubScreen> {
       return ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          _TierCard(
+          BmpClubCard(
             tier: request.tier,
             cardNumber: request.cardNumber,
             fullName: request.fullName,
+            branch: _branch,
           ),
           const SizedBox(height: 14),
           _stampsCard(),
@@ -464,192 +466,6 @@ class _ClubScreenState extends State<ClubScreen> {
           textAlign: TextAlign.center,
           style: const TextStyle(height: 1.7),
         ),
-      ),
-    );
-  }
-}
-
-class _TierCard extends StatelessWidget {
-  const _TierCard({
-    required this.tier,
-    required this.cardNumber,
-    required this.fullName,
-  });
-
-  final String tier;
-  final String cardNumber;
-  final String fullName;
-
-  static const _silver = [
-    Color(0xFFF4F6F8),
-    Color(0xFFC9CFD6),
-    Color(0xFF9AA2AC),
-  ];
-  static const _gold = [
-    Color(0xFFFBF0D2),
-    Color(0xFFE3C173),
-    Color(0xFFB8912F),
-  ];
-  static const _platinum = [
-    Color(0xFF2E3338),
-    Color(0xFF5A626B),
-    Color(0xFFC9D0D6),
-  ];
-  static const _default = [
-    Color(0xFF10213D),
-    Color(0xFF263F64),
-    Color(0xFF3C5A85),
-  ];
-
-  List<Color> get _colors {
-    switch (tier) {
-      case 'فضي':
-        return _silver;
-      case 'ذهبي':
-        return _gold;
-      case 'بلاتيني':
-        return _platinum;
-      default:
-        return _default;
-    }
-  }
-
-  bool get _dark => tier == 'بلاتيني' || tier.isEmpty;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = _dark ? Colors.white : const Color(0xFF10213D);
-    final label = tier.isEmpty ? 'عضو' : tier;
-    return Container(
-      height: 196,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          colors: _colors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 14,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -50,
-            top: -60,
-            child: Container(
-              width: 190,
-              height: 190,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: .14),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -30,
-            bottom: -70,
-            child: Container(
-              width: 160,
-              height: 160,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.black.withValues(alpha: .06),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _dark
-                            ? Colors.white
-                            : const Color(0xFF10213D),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        'BMP',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12,
-                          letterSpacing: 1.2,
-                          color: _dark
-                              ? const Color(0xFF10213D)
-                              : Colors.white,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .28),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: foreground.withValues(alpha: .25),
-                        ),
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          color: foreground,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  cardNumber.isEmpty ? 'BMP' : cardNumber,
-                  style: TextStyle(
-                    fontSize: 19,
-                    letterSpacing: 2,
-                    fontWeight: FontWeight.w800,
-                    color: foreground,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  fullName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: foreground.withValues(alpha: .85),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'عائلتك الثانية',
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1,
-                    color: foreground.withValues(alpha: .7),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
