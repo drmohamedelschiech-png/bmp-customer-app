@@ -4,6 +4,7 @@ import '../models/owner_order.dart';
 import '../services/owner_service.dart';
 import '../state/app_state.dart';
 import '../widgets/owner_club_panel.dart';
+import '../widgets/owner_stamps_panel.dart';
 
 const ownerStatuses = <String>[
   'قيد المراجعة',
@@ -112,7 +113,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('الأونر'),
@@ -127,6 +128,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
             tabs: [
               Tab(text: 'الطلبات'),
               Tab(text: 'نادي BMP'),
+              Tab(text: 'الأختام'),
             ],
           ),
         ),
@@ -134,6 +136,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
           children: [
             _ordersTab(),
             const OwnerClubPanel(),
+            OwnerStampsPanel(app: widget.app),
           ],
         ),
       ),
