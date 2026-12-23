@@ -173,10 +173,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
       }
 
       final skipped = ids.where((id) => !found.contains(id)).length;
-      final messenger = ScaffoldMessenger.of(context);
 
       if (!mounted) return;
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      navigator.popUntil((route) => route.isFirst);
       AppShell.openCartTab();
 
       messenger.showSnackBar(
