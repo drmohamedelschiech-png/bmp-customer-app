@@ -34,6 +34,52 @@ jobs:
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
 
+      - name: Declare browser and WhatsApp intents
+        run: |
+          python3 - <<'PY'
+          import os, sys
+
+          path = 'android/app/src/main/AndroidManifest.xml'
+          if not os.path.exists(path):
+              print('manifest missing, skipping queries')
+              sys.exit(0)
+
+          text = open(path).read()
+          if 'android.intent.action.VIEW' in text:
+              print('queries already declared, skipping')
+              sys.exit(0)
+
+          if '<application' not in text:
+              print('no application tag, skipping queries')
+              sys.exit(0)
+
+          block = (
+              '<queries>\n'
+              '        <intent>\n'
+              '            <action android:name='
+              '"android.intent.action.VIEW" />\n'
+              '            <data android:scheme="https" />\n'
+              '        </intent>\n'
+              '        <intent>\n'
+              '            <action android:name='
+              '"android.intent.action.VIEW" />\n'
+              '            <data android:scheme="whatsapp" />\n'
+              '        </intent>\n'
+              '        <intent>\n'
+              '            <action android:name='
+              '"android.intent.action.VIEW" />\n'
+              '            <data android:scheme="https"'
+              ' android:host="wa.me" />\n'
+              '        </intent>\n'
+              '        <package android:name="com.whatsapp" />\n'
+              '    </queries>\n'
+          )
+
+          text = text.replace('<application', block + '    <application', 1)
+          open(path, 'w').write(text)
+          print('added queries block to AndroidManifest.xml')
+          PY
+
       - name: Add Firebase configuration and plugin
         run: |
           python3 - <<'PY'
