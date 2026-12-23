@@ -21,7 +21,7 @@ class ClubScreen extends StatefulWidget {
 class _ClubScreenState extends State<ClubScreen> {
   late final ClubService _service = widget.service ?? ClubService();
   late final StampService _stampService = StampService();
-  late Future<int> _stamps = _stampService.myCount();
+  late final Future<int> _stamps = _stampService.myCount();
 
   String get _branch => widget.app?.selectedBranch ?? 'خسرو';
 
@@ -408,14 +408,14 @@ class _ClubScreenState extends State<ClubScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            const Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.medication_outlined,
                   color: Color(0xFFC6A15B),
                 ),
-                const SizedBox(width: 8),
-                const Expanded(
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
                     'أدويتي الشهرية',
                     style: TextStyle(
