@@ -207,7 +207,7 @@ class AccountScreen extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_left),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const ClubScreen(),
+                    builder: (_) => ClubScreen(app: app),
                   ),
                 ),
               ),
