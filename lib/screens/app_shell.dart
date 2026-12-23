@@ -22,6 +22,17 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  static _AppShellState? _current;
+
+  static void openCartTab() {
+    final state = _current;
+    if (state == null) return;
+    if (!state.mounted) return;
+    state.setState(() {
+      state.index = 2;
+    });
+  }
+
   int index = 0;
 
   final cart = CartState();
@@ -35,6 +46,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    _current = this;
     session.addListener(_onSessionChange);
     session.restore().then((_) {
       if (session.isAuthenticated) {
@@ -63,6 +75,9 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    if (_current == this) {
+      _current = null;
+    }
     session.removeListener(_onSessionChange);
     session.dispose();
     addresses.dispose();
@@ -98,6 +113,7 @@ class _AppShellState extends State<AppShell> {
         addresses: addresses,
         session: session,
         app: app,
+        cart: cart,
       ),
       if (isOwner)
         OwnerScreen(
