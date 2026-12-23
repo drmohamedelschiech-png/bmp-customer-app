@@ -1,8 +1,10 @@
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/app_shell.dart';
+import 'services/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,6 +14,10 @@ Future<void> main() async {
     publishableKey:
         'sb_publishable_C3CkIlaOzKc0l0bMrCQQow_9RZp63ku',
   );
+
+  // Registered before the app starts so a push that arrives while the app is
+  // closed still shows a notification.
+  FirebaseMessaging.onBackgroundMessage(bmpBackgroundHandler);
 
   runApp(const BmpCustomerApp());
 }
