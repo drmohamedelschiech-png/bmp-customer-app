@@ -168,38 +168,68 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
           ),
           const SizedBox(height: 14),
           _sectionTitle(delivery ? 'عنوان التوصيل' : 'الاستلام من الفرع'),
-          Card(
-            child: ListTile(
-              leading: Icon(
-                delivery
-                    ? Icons.location_on_outlined
-                    : Icons.store_mall_directory_outlined,
-                color: const Color(0xFFC6A15B),
+          if (delivery)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final saved in widget.addresses.addresses)
+                      ChoiceChip(
+                        label: Text(saved.label),
+                        selected: widget.addresses.selectedId == saved.id,
+                        onSelected: (_) {
+                          setState(() {
+                            widget.addresses.select(saved.id);
+                          });
+                        },
+                      ),
+                    ActionChip(
+                      avatar: const Icon(Icons.add, size: 18),
+                      label: const Text('عنوان جديد'),
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                AddressesScreen(state: widget.addresses),
+                          ),
+                        );
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ],
+                ),
+                if (address != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    address.fullAddress,
+                    style: const TextStyle(
+                      color: Colors.black54,
+                      height: 1.5,
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'أضف عنوانًا قبل متابعة الطلب.',
+                    style: TextStyle(color: Color(0xFF9E3B3B)),
+                  ),
+                ],
+              ],
+            )
+          else
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.store_mall_directory_outlined,
+                  color: Color(0xFFC6A15B),
+                ),
+                title: Text('استلام من ${widget.app.selectedBranch}'),
+                subtitle: const Text('سيتم الاستلام من الفرع المختار.'),
               ),
-              title: Text(
-                delivery
-                    ? (address == null
-                        ? 'لم يتم اختيار عنوان'
-                        : '${address.label} — ${address.recipient}')
-                    : 'استلام من ${widget.app.selectedBranch}',
-              ),
-              subtitle: Text(
-                delivery
-                    ? (address?.fullAddress ?? 'أضف عنوانًا قبل متابعة الطلب')
-                    : 'سيتم الاستلام من الفرع المختار.',
-              ),
-              trailing: delivery ? const Icon(Icons.chevron_left) : null,
-              onTap: delivery
-                  ? () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              AddressesScreen(state: widget.addresses),
-                        ),
-                      )
-                  : null,
             ),
-          ),
           const SizedBox(height: 14),
           _sectionTitle('طريقة الدفع'),
           Card(
