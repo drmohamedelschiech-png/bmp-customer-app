@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
@@ -24,6 +26,9 @@ class _ShopScreenState extends State<ShopScreen> {
   final storeRepo = StoreRepository();
 
   String query = '';
+  Timer? _debounce;
+  List<Product>? searchResults;
+  bool searching = false;
   String _lastBranch = '';
   List<Product> allProducts = [];
   bool loading = false;
@@ -47,8 +52,44 @@ class _ShopScreenState extends State<ShopScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     widget.app.removeListener(_onAppStateChanged);
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => query = value);
+    _debounce?.cancel();
+
+    final term = value.trim();
+    if (term.isEmpty) {
+      setState(() {
+        searchResults = null;
+        searching = false;
+      });
+      return;
+    }
+
+    setState(() => searching = true);
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final found = await storeRepo.searchBranchProducts(
+          widget.app.selectedBranch,
+          term,
+        );
+        if (!mounted) return;
+        setState(() {
+          searchResults = found;
+          searching = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          searchResults = const <Product>[];
+          searching = false;
+        });
+      }
+    });
   }
 
   void _onAppStateChanged() {
@@ -279,15 +320,12 @@ class _ShopScreenState extends State<ShopScreen> {
   @override
   Widget build(BuildContext context) {
     final activeCategory = widget.app.selectedCategory;
-    final products = allProducts.where((p) {
+    final serverResults = searchResults;
+    final source = serverResults ?? allProducts;
+    final products = source.where((p) {
       final matchesCategory =
           activeCategory == 'الكل' || p.category == activeCategory;
-      final q = query.trim().toLowerCase();
-      final matchesQuery = q.isEmpty ||
-          p.name.toLowerCase().contains(q) ||
-          p.description.toLowerCase().contains(q) ||
-          p.category.toLowerCase().contains(q);
-      return matchesCategory && matchesQuery;
+      return matchesCategory;
     }).toList();
 
     return Column(
@@ -324,7 +362,7 @@ class _ShopScreenState extends State<ShopScreen> {
               hintText: 'ابحث عن دواء أو منتج...',
               prefixIcon: Icon(Icons.search),
             ),
-            onChanged: (v) => setState(() => query = v),
+            onChanged: _onSearchChanged,
           ),
         ),
         if (sourceNote != null)
