@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
-
-
+import '../services/branch_whatsapp.dart';
 import '../state/address_state.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
@@ -27,17 +25,11 @@ class AccountScreen extends StatelessWidget {
   final AppState app;
   final CartState cart;
 
-  static const branchWhatsApp = {
-    'خسرو': '201055595481',
-    'حيدر': '201550080997',
-  };
-
   Future<void> _contactBranch(BuildContext context) async {
-    final number =
-        branchWhatsApp[app.selectedBranch] ?? branchWhatsApp['خسرو']!;
-    final opened = await launchUrl(
-      Uri.parse('https://wa.me/$number'),
-      mode: LaunchMode.externalApplication,
+    final opened = await bmpOpenWhatsApp(
+      app.selectedBranch,
+      'أهلاً BMP، عايز أستفسر عن خدمة العملاء من فرع '
+      '${app.selectedBranch}',
     );
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
