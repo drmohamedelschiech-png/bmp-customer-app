@@ -4,6 +4,7 @@ import '../services/store_repository.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../widgets/banner_carousel.dart';
+import '../widgets/branch_gallery.dart';
 import '../widgets/notifications_bell.dart';
 import '../widgets/product_card.dart';
 import '../widgets/section_title.dart';
@@ -104,9 +105,16 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
-            const Row(
+            Row(
               children: [
-                Expanded(
+                Image.asset(
+                  'assets/ui/logo_bmp.jpg',
+                  height: 36,
+                  width: 36,
+                  fit: BoxFit.cover,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -129,11 +137,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                NotificationsBell(),
+                const NotificationsBell(),
               ],
             ),
             const SizedBox(height: 14),
             const BannerCarousel(),
+            const BranchGallery(),
+            const SizedBox(height: 18),
             InkWell(
               borderRadius: BorderRadius.circular(15),
               onTap: () => _chooseBranch(context, widget.app),
