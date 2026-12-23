@@ -82,6 +82,10 @@ class PrescriptionService {
       throw Exception('سجّل الدخول أولًا لإرسال الروشتة.');
     }
 
+    if (branchId.trim().isEmpty) {
+      throw Exception('تعذر تحديد الفرع. اختر الفرع وحاول تاني.');
+    }
+
     final ext = imageFile.path.contains('.')
         ? imageFile.path.split('.').last.toLowerCase()
         : 'jpg';
@@ -99,20 +103,39 @@ class PrescriptionService {
           ),
         );
 
-    final row = await _client
-        .from('prescriptions')
-        .insert({
-          'user_id': user.id,
-          'branch_id': branchId,
-          'image_path': storagePath,
-          'customer_phone': customerPhone.trim(),
-          'notes': notes.trim(),
-          'status': 'pending',
-        })
-        .select()
-        .single();
+    var row = Map<String, dynamic>.from(
+      await _client
+          .from('prescriptions')
+          .insert({
+            'user_id': user.id,
+            'branch_id': branchId,
+            'image_path': storagePath,
+            'customer_phone': customerPhone.trim(),
+            'notes': notes.trim(),
+            'status': 'pending',
+          })
+          .select()
+          .single(),
+    );
 
-    return PrescriptionRecord.fromRow(Map<String, dynamic>.from(row));
+    // A row without a branch is invisible to the branch owner, so write the
+    // branch again if the insert came back without one.
+    if ('${row['branch_id'] ?? ''}'.trim().isEmpty) {
+      try {
+        row = Map<String, dynamic>.from(
+          await _client
+              .from('prescriptions')
+              .update({'branch_id': branchId})
+              .eq('id', row['id'])
+              .select()
+              .single(),
+        );
+      } catch (_) {
+        // Keep the row; the owner panel lists branch-less rows too.
+      }
+    }
+
+    return PrescriptionRecord.fromRow(row);
   }
 
   /// Short-lived signed URL for a stored prescription image.
