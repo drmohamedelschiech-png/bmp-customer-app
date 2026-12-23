@@ -6,6 +6,7 @@ import '../state/address_state.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../state/customer_session_state.dart';
+import '../services/customer_identity_service.dart';
 import '../services/order_service.dart';
 import 'addresses_screen.dart';
 import 'orders_screen.dart';
@@ -32,6 +33,8 @@ class CheckoutReviewScreen extends StatefulWidget {
 class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
   final supabase = Supabase.instance.client;
   final notesController = TextEditingController();
+  final customerNameController = TextEditingController();
+  final customerPhoneController = TextEditingController();
 
   late final Future<List<Map<String, dynamic>>> branchesFuture;
   bool submitting = false;
@@ -40,11 +43,17 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
   void initState() {
     super.initState();
     branchesFuture = _loadBranches();
+
+    final values = CustomerIdentityService().metadataValues();
+    customerNameController.text = values['full_name'] ?? '';
+    customerPhoneController.text = values['phone'] ?? '';
   }
 
   @override
   void dispose() {
     notesController.dispose();
+    customerNameController.dispose();
+    customerPhoneController.dispose();
     super.dispose();
   }
 
@@ -208,6 +217,37 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          _sectionTitle('بيانات العميل'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: customerNameController,
+                    enabled: !submitting,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'الاسم بالكامل',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: customerPhoneController,
+                    enabled: !submitting,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'رقم الموبايل',
+                      hintText: '01xxxxxxxxx',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           _sectionTitle('ملاحظات الطلب (اختياري)'),
           TextField(
             controller: notesController,
@@ -323,6 +363,19 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
       return;
     }
 
+    final customerName = customerNameController.text.trim();
+    final customerPhone = customerPhoneController.text.trim();
+
+    if (customerName.length < 3) {
+      _message('اكتب اسم العميل بالكامل.');
+      return;
+    }
+
+    if (customerPhone.replaceAll(RegExp(r'[^0-9]'), '').length < 10) {
+      _message('اكتب رقم موبايل صحيح للعميل.');
+      return;
+    }
+
     setState(() => submitting = true);
 
     try {
@@ -336,6 +389,12 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
       }
 
       final notes = notesController.text.trim();
+
+      await CustomerIdentityService().save(
+        fullName: customerName,
+        phone: customerPhone,
+      );
+
       final result = await OrderService().createOrder(
         branchId: chosen['id'].toString(),
         fulfillmentType: delivery ? 'delivery' : 'pickup',
