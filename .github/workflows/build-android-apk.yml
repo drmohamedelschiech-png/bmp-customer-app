@@ -30,8 +30,92 @@ jobs:
             flutter create --platforms=android --org com.bmp.pharmacies --project-name bmp_customer_app .
           fi
 
-      - name: Add INTERNET permission to the release manifest
-        run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Add Android permissions
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+
+      - name: Add Firebase configuration and plugin
+        run: |
+          python3 - <<'PY'
+          import os, re, shutil, sys
+
+          src = 'firebase/google-services.json'
+          dst = 'android/app/google-services.json'
+          if not os.path.exists(src):
+              print('firebase/google-services.json missing, skipping Firebase wiring')
+              sys.exit(0)
+          os.makedirs('android/app', exist_ok=True)
+          shutil.copyfile(src, dst)
+          print('copied', src, '->', dst)
+
+          VERSION = '4.4.2'
+
+          def read(path):
+              return open(path).read() if os.path.exists(path) else ''
+
+          def write(path, text):
+              open(path, 'w').write(text)
+
+          app = 'android/app/build.gradle'
+          root = 'android/build.gradle'
+          settings = 'android/settings.gradle'
+
+          app_src = read(app)
+          if app_src and 'google-services' not in app_src:
+              match = re.search(r'plugins\s*\{', app_src)
+              if match:
+                  lines = app_src.split('\n')
+                  target = None
+                  for i, line in enumerate(lines):
+                      if 'com.android.application' in line:
+                          target = i
+                          break
+                  if target is None:
+                      for i, line in enumerate(lines):
+                          if re.search(r'plugins\s*\{', line):
+                              target = i
+                              break
+                  lines.insert(target + 1,
+                               '    id "com.google.gms.google-services"')
+                  app_src = '\n'.join(lines)
+              else:
+                  app_src = (app_src.rstrip()
+                             + "\n\napply plugin: 'com.google.gms.google-services'\n")
+              write(app, app_src)
+              print('patched', app)
+
+          root_src = read(root)
+          settings_src = read(settings)
+
+          if ('com.google.gms:google-services' not in root_src
+                  and 'com.google.gms.google-services' not in settings_src):
+              if root_src and 'buildscript' in root_src and 'dependencies {' in root_src:
+                  root_src = root_src.replace(
+                      'dependencies {',
+                      "dependencies {\n        classpath 'com.google.gms:google-services:%s'" % VERSION,
+                      1)
+                  write(root, root_src)
+                  print('patched classpath in', root)
+              elif settings_src and 'plugins {' in settings_src:
+                  settings_src = settings_src.replace(
+                      'plugins {',
+                      'plugins {\n    id "com.google.gms.google-services" version "%s" apply false' % VERSION,
+                      1)
+                  write(settings, settings_src)
+                  print('patched plugin in', settings)
+              else:
+                  block = ("buildscript {\n"
+                           "    repositories {\n"
+                           "        google()\n"
+                           "        mavenCentral()\n"
+                           "    }\n"
+                           "    dependencies {\n"
+                           "        classpath 'com.google.gms:google-services:%s'\n"
+                           "    }\n"
+                           "}\n\n" % VERSION)
+                  write(root, block + root_src)
+                  print('prepended buildscript to', root)
+          PY
 
       - name: Install dependencies
         run: flutter pub get
