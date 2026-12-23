@@ -20,12 +20,7 @@ class AppShell extends StatefulWidget {
   static _AppShellState? _current;
 
   static void openCartTab() {
-    final state = _current;
-    if (state == null) return;
-    if (!state.mounted) return;
-    state.setState(() {
-      state.index = 2;
-    });
+    _current?.showCartTab();
   }
 
   @override
@@ -34,6 +29,13 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int index = 0;
+
+  void showCartTab() {
+    if (!mounted) return;
+    setState(() {
+      index = 2;
+    });
+  }
 
   final cart = CartState();
   final app = AppState();
