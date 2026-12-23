@@ -199,6 +199,89 @@ jobs:
                     'the APK will build without Firebase')
           PY
 
+      - name: Enable core library desugaring
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          DEP = 'com.android.tools:desugar_jdk_libs:2.1.4'
+          kts = 'android/app/build.gradle.kts'
+          groovy = 'android/app/build.gradle'
+
+          def read(path):
+              return open(path).read() if os.path.exists(path) else ''
+
+          def write(path, text):
+              open(path, 'w').write(text)
+
+          if os.path.exists(kts):
+              src = read(kts)
+              changed = False
+              if 'isCoreLibraryDesugaringEnabled' not in src:
+                  m = re.search(r'compileOptions\s*\{', src)
+                  if m:
+                      src = (src[:m.end()]
+                             + '\n        isCoreLibraryDesugaringEnabled = true'
+                             + src[m.end():])
+                  else:
+                      src = (src.rstrip()
+                             + '\n\nandroid {\n'
+                             + '    compileOptions {\n'
+                             + '        isCoreLibraryDesugaringEnabled = true\n'
+                             + '    }\n}\n')
+                  changed = True
+              if 'coreLibraryDesugaring' not in src:
+                  if re.search(r'\ndependencies\s*\{', src):
+                      src = re.sub(r'\ndependencies\s*\{',
+                                   '\ndependencies {\n'
+                                   '    coreLibraryDesugaring("%s")' % DEP,
+                                   src, count=1)
+                  else:
+                      src = (src.rstrip()
+                             + '\n\ndependencies {\n'
+                             + '    coreLibraryDesugaring("%s")\n}\n' % DEP)
+                  changed = True
+              if changed:
+                  write(kts, src)
+                  print('enabled desugaring in', kts)
+              else:
+                  print('desugaring already enabled')
+          elif os.path.exists(groovy):
+              src = read(groovy)
+              changed = False
+              if 'coreLibraryDesugaringEnabled' not in src:
+                  m = re.search(r'compileOptions\s*\{', src)
+                  if m:
+                      src = (src[:m.end()]
+                             + '\n        coreLibraryDesugaringEnabled true'
+                             + src[m.end():])
+                  else:
+                      src = (src.rstrip()
+                             + '\n\nandroid {\n'
+                             + '    compileOptions {\n'
+                             + '        coreLibraryDesugaringEnabled true\n'
+                             + '    }\n}\n')
+                  changed = True
+              if 'coreLibraryDesugaring' not in src:
+                  if re.search(r'\ndependencies\s*\{', src):
+                      src = re.sub(r'\ndependencies\s*\{',
+                                   '\ndependencies {\n'
+                                   "    coreLibraryDesugaring '%s'" % DEP,
+                                   src, count=1)
+                  else:
+                      src = (src.rstrip()
+                             + '\n\ndependencies {\n'
+                             + "    coreLibraryDesugaring '%s'\n}\n" % DEP)
+                  changed = True
+              if changed:
+                  write(groovy, src)
+                  print('enabled desugaring in', groovy)
+              else:
+                  print('desugaring already enabled')
+          else:
+              print('no app build file, skipping desugaring')
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
