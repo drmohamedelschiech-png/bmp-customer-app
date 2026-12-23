@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/owner_order.dart';
 import '../services/owner_service.dart';
 import '../state/app_state.dart';
+import '../widgets/owner_club_panel.dart';
 
 const ownerStatuses = <String>[
   'قيد المراجعة',
@@ -110,18 +111,37 @@ class _OwnerScreenState extends State<OwnerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('الأونر'),
-        actions: [
-          IconButton(
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'تحديث',
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الأونر'),
+          actions: [
+            IconButton(
+              onPressed: _reload,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'تحديث',
+            ),
+          ],
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'الطلبات'),
+              Tab(text: 'نادي BMP'),
+            ],
           ),
-        ],
+        ),
+        body: TabBarView(
+          children: [
+            _ordersTab(),
+            const OwnerClubPanel(),
+          ],
+        ),
       ),
-      body: FutureBuilder<List<OwnerOrder>>(
+    );
+  }
+
+  Widget _ordersTab() {
+    return FutureBuilder<List<OwnerOrder>>(
         future: _orders,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -160,7 +180,6 @@ class _OwnerScreenState extends State<OwnerScreen> {
             ),
           );
         },
-      ),
     );
   }
 }
