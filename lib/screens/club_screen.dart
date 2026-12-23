@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../services/branch_whatsapp.dart';
 import '../services/club_service.dart';
 import '../services/customer_identity_service.dart';
+import '../services/stamp_service.dart';
+import '../state/app_state.dart';
 
 class ClubScreen extends StatefulWidget {
-  const ClubScreen({super.key, this.service});
+  const ClubScreen({super.key, this.service, this.app});
 
   final ClubService? service;
+  final AppState? app;
 
   @override
   State<ClubScreen> createState() => _ClubScreenState();
@@ -15,6 +20,22 @@ class ClubScreen extends StatefulWidget {
 
 class _ClubScreenState extends State<ClubScreen> {
   late final ClubService _service = widget.service ?? ClubService();
+  late final StampService _stampService = StampService();
+  late Future<int> _stamps = _stampService.myCount();
+
+  String get _branch => widget.app?.selectedBranch ?? 'خسرو';
+
+  Future<void> _openWhatsApp(String text) async {
+    final opened = await launchUrl(
+      bmpWhatsAppUri(_branch, text),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح واتساب على هذا الجهاز.')),
+      );
+    }
+  }
 
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
@@ -266,52 +287,15 @@ class _ClubScreenState extends State<ClubScreen> {
       return ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.badge_outlined,
-                    size: 46,
-                    color: Color(0xFFC6A15B),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'كارت عضوية نادي BMP',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF10213D),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    request.tier.isEmpty ? 'عضو' : request.tier,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF9A793B),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    request.cardNumber,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      letterSpacing: 1.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    request.fullName,
-                    style: const TextStyle(color: Colors.black54),
-                  ),
-                ],
-              ),
-            ),
+          _TierCard(
+            tier: request.tier,
+            cardNumber: request.cardNumber,
+            fullName: request.fullName,
           ),
+          const SizedBox(height: 14),
+          _stampsCard(),
+          const SizedBox(height: 14),
+          _medicinesCard(request),
         ],
       );
     }
@@ -327,6 +311,150 @@ class _ClubScreenState extends State<ClubScreen> {
     );
   }
 
+  Widget _stampsCard() {
+    return FutureBuilder<int>(
+      future: _stamps,
+      builder: (context, snapshot) {
+        final count = snapshot.data ?? 0;
+        final full = count >= stampsPerCard;
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.local_activity_outlined,
+                      color: Color(0xFFC6A15B),
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'أختام الكارت',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                          color: Color(0xFF10213D),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$count / $stampsPerCard',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (var i = 0; i < stampsPerCard; i++)
+                      Icon(
+                        i < count ? Icons.circle : Icons.circle_outlined,
+                        size: 20,
+                        color: i < count
+                            ? const Color(0xFFC6A15B)
+                            : Colors.black26,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  full
+                      ? 'مبروك! الكارت كامل والهدية جاهزة. '
+                          'كلّم الفرع على واتساب عشان تستلمها.'
+                      : 'ختم على أي فاتورة ٢٠٠ ج.م أو أكتر. '
+                          'لما توصل ١٠ أختام الهدية تبقى جاهزة.',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.black54,
+                    height: 1.6,
+                  ),
+                ),
+                if (full) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 42,
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _openWhatsApp(
+                        'أهلاً BMP، كارت أختامي كامل وعايز أستلم الهدية. '
+                        'الفرع: $_branch',
+                      ),
+                      icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                      label: const Text('كلّم الفرع على واتساب'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _medicinesCard(ClubRequest request) {
+    final medicines = request.monthlyMedicines.trim();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.medication_outlined,
+                  color: Color(0xFFC6A15B),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'أدويتي الشهرية',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                      color: Color(0xFF10213D),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              medicines.isEmpty
+                  ? 'مفيش أدوية شهرية مسجلة في عضويتك.'
+                  : medicines,
+              style: const TextStyle(height: 1.7),
+            ),
+            if (medicines.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => _openWhatsApp(
+                    'أهلاً BMP، عايز أطلب أدويتي الشهرية:\n'
+                    '$medicines\n'
+                    'الفرع: $_branch',
+                  ),
+                  child: const Text('اطلب أدويتي الشهرية'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _message(String text) {
     return Center(
       child: Padding(
@@ -336,6 +464,192 @@ class _ClubScreenState extends State<ClubScreen> {
           textAlign: TextAlign.center,
           style: const TextStyle(height: 1.7),
         ),
+      ),
+    );
+  }
+}
+
+class _TierCard extends StatelessWidget {
+  const _TierCard({
+    required this.tier,
+    required this.cardNumber,
+    required this.fullName,
+  });
+
+  final String tier;
+  final String cardNumber;
+  final String fullName;
+
+  static const _silver = [
+    Color(0xFFF4F6F8),
+    Color(0xFFC9CFD6),
+    Color(0xFF9AA2AC),
+  ];
+  static const _gold = [
+    Color(0xFFFBF0D2),
+    Color(0xFFE3C173),
+    Color(0xFFB8912F),
+  ];
+  static const _platinum = [
+    Color(0xFF2E3338),
+    Color(0xFF5A626B),
+    Color(0xFFC9D0D6),
+  ];
+  static const _default = [
+    Color(0xFF10213D),
+    Color(0xFF263F64),
+    Color(0xFF3C5A85),
+  ];
+
+  List<Color> get _colors {
+    switch (tier) {
+      case 'فضي':
+        return _silver;
+      case 'ذهبي':
+        return _gold;
+      case 'بلاتيني':
+        return _platinum;
+      default:
+        return _default;
+    }
+  }
+
+  bool get _dark => tier == 'بلاتيني' || tier.isEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = _dark ? Colors.white : const Color(0xFF10213D);
+    final label = tier.isEmpty ? 'عضو' : tier;
+    return Container(
+      height: 196,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          colors: _colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -50,
+            top: -60,
+            child: Container(
+              width: 190,
+              height: 190,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: .14),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -30,
+            bottom: -70,
+            child: Container(
+              width: 160,
+              height: 160,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black.withValues(alpha: .06),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _dark
+                            ? Colors.white
+                            : const Color(0xFF10213D),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        'BMP',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                          letterSpacing: 1.2,
+                          color: _dark
+                              ? const Color(0xFF10213D)
+                              : Colors.white,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .28),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: foreground.withValues(alpha: .25),
+                        ),
+                      ),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  cardNumber.isEmpty ? 'BMP' : cardNumber,
+                  style: TextStyle(
+                    fontSize: 19,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w800,
+                    color: foreground,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  fullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: foreground.withValues(alpha: .85),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'عائلتك الثانية',
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 1,
+                    color: foreground.withValues(alpha: .7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
