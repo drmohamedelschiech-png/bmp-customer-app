@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../state/address_state.dart';
 import '../state/app_state.dart';
+import '../state/cart_state.dart';
 import '../state/customer_session_state.dart';
 import 'addresses_screen.dart';
 import 'club_screen.dart';
@@ -17,11 +18,13 @@ class AccountScreen extends StatelessWidget {
     required this.addresses,
     required this.session,
     required this.app,
+    required this.cart,
   });
 
   final AddressState addresses;
   final CustomerSessionState session;
   final AppState app;
+  final CartState cart;
 
   static const branchWhatsApp = {
     'خسرو': '201055595481',
@@ -158,7 +161,7 @@ class AccountScreen extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const OrdersScreen(),
+                      builder: (_) => OrdersScreen(cart: cart),
                     ),
                   );
                 },
@@ -190,6 +193,39 @@ class AccountScreen extends StatelessWidget {
                     builder: (_) => const ClubScreen(),
                   ),
                 ),
+              ),
+            ),
+            Card(
+              child: Column(
+                children: [
+                  const ListTile(
+                    leading: Icon(
+                      Icons.location_on_outlined,
+                      color: Color(0xFF9A793B),
+                    ),
+                    title: Text('عناويني'),
+                    subtitle: Text('العناوين المحفوظة للتوصيل'),
+                  ),
+                  for (final saved in addresses.addresses)
+                    ListTile(
+                      dense: true,
+                      title: Text(saved.label),
+                      subtitle: Text(saved.fullAddress),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () =>
+                            addresses.removeAndPersist(saved.id),
+                      ),
+                    ),
+                  if (addresses.addresses.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      child: Text(
+                        'مفيش عناوين محفوظة لسه.',
+                        style: TextStyle(color: Colors.black54),
+                      ),
+                    ),
+                ],
               ),
             ),
             Card(
