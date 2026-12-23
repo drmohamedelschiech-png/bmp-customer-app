@@ -92,12 +92,22 @@ class AccountScreen extends StatelessWidget {
                       child: session.isAuthenticated
                           ? OutlinedButton.icon(
                               onPressed: () async {
-                                await session.signOut();
-                                if (context.mounted) {
+                                try {
+                                  await session.signOut();
+                                  if (!context.mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                       content: Text(
                                         'تم تسجيل الخروج من هذا الجهاز.',
+                                      ),
+                                    ),
+                                  );
+                                } catch (error) {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'تعذر تسجيل الخروج: $error',
                                       ),
                                     ),
                                   );
@@ -222,8 +232,21 @@ class AccountScreen extends StatelessWidget {
                       subtitle: Text(saved.fullAddress),
                       trailing: IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () =>
-                            addresses.removeAndPersist(saved.id),
+                        onPressed: () async {
+                          final removed =
+                              await addresses.removeAndPersist(saved.id);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                removed
+                                    ? 'اتمسح العنوان.'
+                                    : 'اتمسح من الجهاز، والخادم رفض الحذف، '
+                                        'فهيرجع تاني بعد التحديث.',
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   if (addresses.addresses.isEmpty)
