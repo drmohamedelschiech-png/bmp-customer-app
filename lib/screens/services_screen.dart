@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../services/branch_whatsapp.dart';
 import '../state/app_state.dart';
@@ -68,10 +67,11 @@ const List<PharmacyService> bmpServices = [
   ),
 ];
 
-Uri bmpServiceWhatsAppUri(String branch, String serviceName) {
-  final text = 'أهلاً BMP، عايز أطلب خدمة $serviceName من فرع $branch';
-  return bmpWhatsAppUri(branch, text);
-}
+String bmpServiceWhatsAppText(String branch, String serviceName) =>
+    'أهلاً BMP، عايز أطلب خدمة $serviceName من فرع $branch';
+
+Uri bmpServiceWhatsAppUri(String branch, String serviceName) =>
+    bmpWhatsAppUri(branch, bmpServiceWhatsAppText(branch, serviceName));
 
 class ServicesScreen extends StatelessWidget {
   const ServicesScreen({super.key, required this.app});
@@ -82,9 +82,9 @@ class ServicesScreen extends StatelessWidget {
     BuildContext context,
     PharmacyService service,
   ) async {
-    final opened = await launchUrl(
-      bmpServiceWhatsAppUri(app.selectedBranch, service.name),
-      mode: LaunchMode.externalApplication,
+    final opened = await bmpOpenWhatsApp(
+      app.selectedBranch,
+      bmpServiceWhatsAppText(app.selectedBranch, service.name),
     );
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
