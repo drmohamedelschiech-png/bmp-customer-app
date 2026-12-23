@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/customer_identity_service.dart';
 import '../services/owner_service.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
@@ -38,6 +39,7 @@ class _AppShellState extends State<AppShell> {
     session.restore().then((_) {
       if (session.isAuthenticated) {
         addresses.loadRemote();
+        CustomerIdentityService().syncFromAuth();
       }
       _loadOwner();
     });
@@ -46,6 +48,7 @@ class _AppShellState extends State<AppShell> {
   void _onSessionChange() {
     if (session.isAuthenticated) {
       addresses.loadRemote();
+      CustomerIdentityService().syncFromAuth();
     }
     _loadOwner();
   }
