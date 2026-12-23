@@ -38,7 +38,35 @@ class _AddressesScreenState extends State<AddressesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (state.addresses.isEmpty) {
-            return const Center(child: Text('لم تضف أي عنوان بعد'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('لم تضف أي عنوان بعد'),
+                    if (!state.syncedWithServer) ...[
+                      const SizedBox(height: 10),
+                      const Text(
+                        'تعذر تحميل عناوينك من الخادم. اللي بتضيفه هنا '
+                        'محفوظ على الجهاز لحد ما الاتصال يرجع.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.black54,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: state.loadRemote,
+                        child: const Text('حاول تاني'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
           }
           return RadioGroup<String>(
             groupValue: state.selectedId,
@@ -73,7 +101,21 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       isThreeLine: true,
                       secondary: IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () => state.removeAndPersist(address.id),
+                        onPressed: () async {
+                          final removed =
+                              await state.removeAndPersist(address.id);
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                removed
+                                    ? 'اتمسح العنوان.'
+                                    : 'اتمسح من الجهاز، والخادم رفض الحذف، '
+                                        'فهيرجع تاني بعد التحديث.',
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
