@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../services/branch_whatsapp.dart';
 import '../services/prescription_service.dart';
 import '../services/store_repository.dart';
+import '../widgets/prescription_thumb.dart';
 import '../state/app_state.dart';
 import '../state/customer_session_state.dart';
 import 'otp_login_screen.dart';
@@ -133,9 +133,9 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       final branch = widget.app.selectedBranch;
       final reference =
           record.id.length > 8 ? record.id.substring(0, 8) : record.id;
-      final opened = await launchUrl(
-        bmpWhatsAppUri(branch, _handoffText(branch, phone, reference)),
-        mode: LaunchMode.externalApplication,
+      final opened = await bmpOpenWhatsApp(
+        branch,
+        _handoffText(branch, phone, reference),
       );
 
       if (!mounted) return;
@@ -386,6 +386,11 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                         children: [
                           Row(
                             children: [
+                              PrescriptionThumb(
+                                path: rx.imagePath,
+                                size: 46,
+                              ),
+                              const SizedBox(width: 10),
                               const Icon(
                                 Icons.medical_information_outlined,
                                 color: Color(0xFFC6A15B),
