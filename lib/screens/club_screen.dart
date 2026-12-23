@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../services/branch_whatsapp.dart';
 import '../services/club_service.dart';
@@ -22,15 +21,12 @@ class ClubScreen extends StatefulWidget {
 class _ClubScreenState extends State<ClubScreen> {
   late final ClubService _service = widget.service ?? ClubService();
   late final StampService _stampService = StampService();
-  late final Future<int> _stamps = _stampService.myCount();
+  late Future<int> _stamps = _stampService.myCount();
 
   String get _branch => widget.app?.selectedBranch ?? 'خسرو';
 
   Future<void> _openWhatsApp(String text) async {
-    final opened = await launchUrl(
-      bmpWhatsAppUri(_branch, text),
-      mode: LaunchMode.externalApplication,
-    );
+    final opened = await bmpOpenWhatsApp(_branch, text);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تعذر فتح واتساب على هذا الجهاز.')),
@@ -317,6 +313,46 @@ class _ClubScreenState extends State<ClubScreen> {
     return FutureBuilder<int>(
       future: _stamps,
       builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('بنجهّز أختامك...'),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'تعذر تحميل أختامك دلوقتي.',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${snapshot.error}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.black54,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () => setState(
+                      () => _stamps = _stampService.myCount(),
+                    ),
+                    child: const Text('حاول تاني'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         final count = snapshot.data ?? 0;
         final full = count >= stampsPerCard;
         return Card(
