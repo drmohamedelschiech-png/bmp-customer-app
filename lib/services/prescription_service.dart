@@ -115,6 +115,17 @@ class PrescriptionService {
     return PrescriptionRecord.fromRow(Map<String, dynamic>.from(row));
   }
 
+  /// Short-lived signed URL for a stored prescription image.
+  ///
+  /// Returns null when there is no path; throws when the storage layer
+  /// refuses, so a caller can show the real reason instead of a blank tile.
+  Future<String?> imageUrl(String path, {int expiresIn = 600}) {
+    if (path.isEmpty) return Future<String?>.value(null);
+    return _client.storage
+        .from(bucket)
+        .createSignedUrl(path, expiresIn);
+  }
+
   Future<List<PrescriptionRecord>> myPrescriptions() async {
     final user = _client.auth.currentUser;
     if (user == null) return const [];
