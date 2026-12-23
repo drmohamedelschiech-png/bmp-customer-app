@@ -43,7 +43,6 @@ class BmpClubCard extends StatelessWidget {
     Color(0xFF5E7795),
   ];
   static const _red = Color(0xFFCB1927);
-  static const _fieldWhite = Color(0xFFFDFDFD);
   static const _ink = Color(0xFF081526);
 
   List<Color> get _navy {
@@ -185,9 +184,9 @@ class BmpClubCard extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            const Text(
               'عائلتك الثانية',
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -212,10 +211,10 @@ class BmpClubCard extends StatelessWidget {
           color: Colors.white.withValues(alpha: .35),
         ),
         const Spacer(),
-        Column(
+        const Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Text(
+            Text(
               'BMP',
               style: TextStyle(
                 color: Colors.white,
@@ -225,7 +224,7 @@ class BmpClubCard extends StatelessWidget {
                 height: 1,
               ),
             ),
-            const Text(
+            Text(
               'PHARMACIES',
               style: TextStyle(
                 color: Colors.white70,
