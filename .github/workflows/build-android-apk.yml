@@ -56,65 +56,101 @@ jobs:
           def write(path, text):
               open(path, 'w').write(text)
 
-          app = 'android/app/build.gradle'
-          root = 'android/build.gradle'
-          settings = 'android/settings.gradle'
+          def add_plugin_id(text):
+              return re.sub(r'plugins\s*\{',
+                            'plugins {\n    id("com.google.gms.google-services")',
+                            text, count=1)
 
-          app_src = read(app)
-          if app_src and 'google-services' not in app_src:
-              match = re.search(r'plugins\s*\{', app_src)
-              if match:
-                  lines = app_src.split('\n')
-                  target = None
-                  for i, line in enumerate(lines):
-                      if 'com.android.application' in line:
-                          target = i
-                          break
-                  if target is None:
-                      for i, line in enumerate(lines):
-                          if re.search(r'plugins\s*\{', line):
-                              target = i
-                              break
-                  lines.insert(target + 1,
-                               '    id "com.google.gms.google-services"')
-                  app_src = '\n'.join(lines)
-              else:
-                  app_src = (app_src.rstrip()
-                             + "\n\napply plugin: 'com.google.gms.google-services'\n")
-              write(app, app_src)
-              print('patched', app)
+          def add_version_decl(text):
+              return re.sub(
+                  r'plugins\s*\{',
+                  'plugins {\n    id("com.google.gms.google-services") version "%s" apply false' % VERSION,
+                  text, count=1)
 
-          root_src = read(root)
-          settings_src = read(settings)
+          app_kts = 'android/app/build.gradle.kts'
+          app_groovy = 'android/app/build.gradle'
+          set_kts = 'android/settings.gradle.kts'
+          set_groovy = 'android/settings.gradle'
+          root_groovy = 'android/build.gradle'
 
-          if ('com.google.gms:google-services' not in root_src
-                  and 'com.google.gms.google-services' not in settings_src):
-              if root_src and 'buildscript' in root_src and 'dependencies {' in root_src:
-                  root_src = root_src.replace(
-                      'dependencies {',
-                      "dependencies {\n        classpath 'com.google.gms:google-services:%s'" % VERSION,
-                      1)
-                  write(root, root_src)
-                  print('patched classpath in', root)
-              elif settings_src and 'plugins {' in settings_src:
-                  settings_src = settings_src.replace(
-                      'plugins {',
-                      'plugins {\n    id "com.google.gms.google-services" version "%s" apply false' % VERSION,
-                      1)
-                  write(settings, settings_src)
-                  print('patched plugin in', settings)
-              else:
-                  block = ("buildscript {\n"
-                           "    repositories {\n"
-                           "        google()\n"
-                           "        mavenCentral()\n"
-                           "    }\n"
-                           "    dependencies {\n"
-                           "        classpath 'com.google.gms:google-services:%s'\n"
-                           "    }\n"
-                           "}\n\n" % VERSION)
-                  write(root, block + root_src)
-                  print('prepended buildscript to', root)
+          shape = 'unknown'
+
+          app_src = read(app_kts)
+          if app_src:
+              shape = 'kotlin-dsl'
+              if 'google-services' not in app_src:
+                  write(app_kts, add_plugin_id(app_src))
+                  print('patched', app_kts)
+          else:
+              app_src = read(app_groovy)
+              if app_src:
+                  shape = 'groovy'
+                  if 'google-services' not in app_src:
+                      if re.search(r'plugins\s*\{', app_src):
+                          lines = app_src.split('\n')
+                          target = None
+                          for i, line in enumerate(lines):
+                              if 'com.android.application' in line:
+                                  target = i
+                                  break
+                          if target is None:
+                              for i, line in enumerate(lines):
+                                  if re.search(r'plugins\s*\{', line):
+                                      target = i
+                                      break
+                          lines.insert(target + 1,
+                                       '    id "com.google.gms.google-services"')
+                          app_src = '\n'.join(lines)
+                      else:
+                          app_src = (app_src.rstrip()
+                                     + "\n\napply plugin: 'com.google.gms.google-services'\n")
+                      write(app_groovy, app_src)
+                      print('patched', app_groovy)
+
+          placed = False
+
+          set_src = read(set_kts)
+          if set_src:
+              if 'google-services' not in set_src:
+                  write(set_kts, add_version_decl(set_src))
+                  print('patched plugin in', set_kts)
+              placed = True
+          else:
+              set_src = read(set_groovy)
+              if set_src and 'google-services' not in set_src and 'plugins {' in set_src:
+                  write(set_groovy, add_version_decl(set_src))
+                  print('patched plugin in', set_groovy)
+                  placed = True
+
+          if not placed:
+              root_src = read(root_groovy)
+              if root_src and 'google-services' not in root_src:
+                  if 'buildscript' in root_src and 'dependencies {' in root_src:
+                      root_src = root_src.replace(
+                          'dependencies {',
+                          "dependencies {\n        classpath 'com.google.gms:google-services:%s'" % VERSION,
+                          1)
+                      write(root_groovy, root_src)
+                      print('patched classpath in', root_groovy)
+                      placed = True
+                  else:
+                      block = ("buildscript {\n"
+                               "    repositories {\n"
+                               "        google()\n"
+                               "        mavenCentral()\n"
+                               "    }\n"
+                               "    dependencies {\n"
+                               "        classpath 'com.google.gms:google-services:%s'\n"
+                               "    }\n"
+                               "}\n\n" % VERSION)
+                      write(root_groovy, block + root_src)
+                      print('prepended buildscript to', root_groovy)
+                      placed = True
+
+          print('gradle shape:', shape)
+          if not placed:
+              print('WARNING: could not place the google-services plugin; '
+                    'the APK will build without Firebase')
           PY
 
       - name: Install dependencies
