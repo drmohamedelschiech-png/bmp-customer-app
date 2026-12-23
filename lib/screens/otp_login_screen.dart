@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/customer_identity_service.dart';
 import '../state/customer_session_state.dart';
 
 enum AuthMode {
@@ -32,6 +32,8 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
   final password = TextEditingController();
   final confirmPassword = TextEditingController();
   final code = TextEditingController();
+  final fullName = TextEditingController();
+  final phone = TextEditingController();
 
   AuthMode mode = AuthMode.login;
 
@@ -47,6 +49,8 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
     password.dispose();
     confirmPassword.dispose();
     code.dispose();
+    fullName.dispose();
+    phone.dispose();
     super.dispose();
   }
 
@@ -69,6 +73,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   Future<void> finishLogin() async {
     await widget.session.refresh();
+    await CustomerIdentityService().syncFromAuth();
 
     if (!mounted) return;
 
@@ -150,6 +155,23 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       return;
     }
 
+    final name = fullName.text.trim();
+    final number = phone.text.trim();
+
+    if (name.length < 3) {
+      setState(() {
+        error = 'اكتب اسمك بالكامل.';
+      });
+      return;
+    }
+
+    if (number.replaceAll(RegExp(r'[^0-9]'), '').length < 10) {
+      setState(() {
+        error = 'اكتب رقم موبايل صحيح.';
+      });
+      return;
+    }
+
     setState(() {
       busy = true;
       error = null;
@@ -160,6 +182,10 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       final response = await supabase.auth.signUp(
         email: email.text.trim(),
         password: password.text,
+        data: {
+          'full_name': name,
+          'phone': number,
+        },
       );
 
       if (response.session != null) {
@@ -441,6 +467,30 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
               prefixIcon: Icon(Icons.email_outlined),
             ),
           ),
+
+          if (mode == AuthMode.register) ...[
+            const SizedBox(height: 14),
+            TextField(
+              controller: fullName,
+              enabled: !busy,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'الاسم بالكامل',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: phone,
+              enabled: !busy,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'رقم الموبايل',
+                hintText: '01xxxxxxxxx',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+            ),
+          ],
 
           if (needsPassword) ...[
             const SizedBox(height: 14),
