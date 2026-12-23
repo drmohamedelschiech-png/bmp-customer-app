@@ -24,6 +24,10 @@ class AppShell extends StatefulWidget {
     _current?.showCartTab();
   }
 
+  static void openOwnerTab() {
+    _current?.showOwnerTab();
+  }
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
@@ -35,6 +39,13 @@ class _AppShellState extends State<AppShell> {
     if (!mounted) return;
     setState(() {
       index = 2;
+    });
+  }
+
+  void showOwnerTab() {
+    if (!mounted || !isOwner) return;
+    setState(() {
+      index = 5;
     });
   }
 
@@ -51,6 +62,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     AppShell._current = this;
+    PushService.onOpenOwner = AppShell.openOwnerTab;
     session.addListener(_onSessionChange);
     push.start();
     session.restore().then((_) {
@@ -84,6 +96,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     if (AppShell._current == this) {
       AppShell._current = null;
+      PushService.onOpenOwner = null;
     }
     session.removeListener(_onSessionChange);
     push.dispose();
