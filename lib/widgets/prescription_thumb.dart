@@ -7,10 +7,16 @@ import '../services/prescription_service.dart';
 /// The URL is requested once per widget, so a rebuild never re-signs it, and
 /// a missing or refused image shows a placeholder instead of an empty tile.
 class PrescriptionThumb extends StatefulWidget {
-  const PrescriptionThumb({super.key, required this.path, this.size = 64});
+  const PrescriptionThumb({
+    super.key,
+    required this.path,
+    this.size = 64,
+    this.onTap,
+  });
 
   final String path;
   final double size;
+  final VoidCallback? onTap;
 
   @override
   State<PrescriptionThumb> createState() => _PrescriptionThumbState();
@@ -22,9 +28,11 @@ class _PrescriptionThumbState extends State<PrescriptionThumb> {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
         width: widget.size,
         height: widget.size,
         child: FutureBuilder<String?>(
@@ -47,6 +55,7 @@ class _PrescriptionThumbState extends State<PrescriptionThumb> {
               ),
             );
           },
+          ),
         ),
       ),
     );
