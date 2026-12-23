@@ -11,6 +11,7 @@ import 'club_screen.dart';
 import 'orders_screen.dart';
 import 'otp_login_screen.dart';
 import 'privacy_policy_screen.dart';
+import 'services_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({
@@ -165,6 +166,22 @@ class AccountScreen extends StatelessWidget {
                     ),
                   );
                 },
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.grid_view_rounded,
+                  color: Color(0xFF9A793B),
+                ),
+                title: const Text('خدماتنا'),
+                subtitle: const Text('توصيل، استشارات، تركيبات وأكثر'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ServicesScreen(app: app),
+                  ),
+                ),
               ),
             ),
             Card(
