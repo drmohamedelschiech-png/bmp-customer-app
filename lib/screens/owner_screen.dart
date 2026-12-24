@@ -15,10 +15,23 @@ const ownerStatuses = <String>[
   'ملغي',
 ];
 
-const legacyStatusLabels = <String, String>{
+/// The owner picker shows Arabic labels; public.orders.status stores these
+/// codes, which is the vocabulary orders_status_check allows.
+const orderStatusCodes = <String, String>{
+  'قيد المراجعة': 'pending',
+  'تم التأكيد': 'confirmed',
+  'جاهز': 'ready',
+  'تم التسليم': 'completed',
+  'ملغي': 'cancelled',
+};
+
+const orderStatusLabels = <String, String>{
   'pending': 'قيد المراجعة',
   'confirmed': 'تم التأكيد',
+  'preparing': 'قيد التحضير',
   'ready': 'جاهز',
+  'out_for_delivery': 'في الطريق',
+  'completed': 'تم التسليم',
   'delivered': 'تم التسليم',
   'cancelled': 'ملغي',
 };
@@ -59,7 +72,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
 
   Future<void> _changeStatus(OwnerOrder order, String status) async {
     try {
-      await _service.setStatus(order.id, status);
+      await _service.setStatus(order.id, orderStatusCodes[status] ?? status);
       if (!mounted) return;
       _reload();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -94,7 +107,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
               for (final status in ownerStatuses)
                 ListTile(
                   leading: Icon(
-                    status == order.status
+                    (orderStatusCodes[status] ?? status) == order.status
                         ? Icons.radio_button_checked
                         : Icons.radio_button_unchecked,
                   ),
@@ -202,7 +215,7 @@ class OwnerOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusLabel = legacyStatusLabels[order.status] ?? order.status;
+    final statusLabel = orderStatusLabels[order.status] ?? order.status;
     final customer = '${order.customerName} ${order.customerPhone}'.trim();
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
