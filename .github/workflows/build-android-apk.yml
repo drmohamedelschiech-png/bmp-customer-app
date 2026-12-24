@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -310,3 +313,23 @@ jobs:
           name: BMP-Customer-App-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+
+      - name: Publish APK release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="v1.0-test-${GITHUB_RUN_NUMBER}"
+          cp build/app/outputs/flutter-apk/app-release.apk BMP-Customer-App.apk
+          title="نسخة تجريبية ${GITHUB_RUN_NUMBER} - BMP PHARMACIES"
+          notes="نسخة تجريبية لتطبيق BMP PHARMACIES. حمّل الملف وثبّته على أندرويد، وسجّل الدخول برقم الموبايل، واطلب من فرع خسرو أو حيدر. الطلب يظهر للفرع في التطبيق كمان على واتساب."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" BMP-Customer-App.apk --clobber
+          else
+            gh release create "$tag" BMP-Customer-App.apk \
+              --target "$GITHUB_SHA" \
+              --title "$title" \
+              --notes "$notes" \
+              --prerelease
+          fi
