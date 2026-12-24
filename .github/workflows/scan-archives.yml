@@ -1,0 +1,45 @@
+name: Scan archive contents
+
+on:
+  push:
+    branches: [ Fix-Android-permission ]
+    paths:
+      - '.github/workflows/scan-archives.yml'
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Inspect every zip in the repository
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          zips=( *.zip )
+          echo "archives found: ${#zips[@]}"
+          pat='service_role|sb_secret_|BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_|AIza[0-9A-Za-z_-]{35}|xkeysib-|AKIA[0-9A-Z]{16}|xox[baprs]-|(sk|rk)_(live|test)_[A-Za-z0-9]{16,}|AAAA[A-Za-z0-9_-]{50,}:APA91b|SUPABASE_SERVICE_ROLE_KEY|postgres(ql)?://[^ ]*:[^ ]*@|mongodb(\+srv)?://[^ ]*:[^ ]*@|"type"[[:space:]]*:[[:space:]]*"service_account"'
+          for z in "${zips[@]}"; do
+            echo "=== archive: $z"
+            echo "size: $(stat -c%s "$z") bytes"
+            echo "sha256: $(sha256sum "$z" | cut -d' ' -f1)"
+            echo "--- entry count:"
+            unzip -l "$z" | tail -1
+            d=$(mktemp -d)
+            unzip -q -o "$z" -d "$d" || echo "unzip reported an error"
+            echo "--- file list (first 400):"
+            find "$d" -type f -printf '%P\n' | sort | sed -n '1,400p'
+            echo "--- files containing credential patterns (names only, no values):"
+            if grep -rIlE "$pat" "$d" 2>/dev/null | sed "s#$d/##" | sort | tee /tmp/hits.txt | grep -q .; then
+              echo "PATTERN MATCHES FOUND"
+            else
+              echo "no pattern matches"
+            fi
+            echo "--- credential-shaped file names:"
+            find "$d" -type f \( -name '.env' -o -name '.env.*' -o -name '*.jks' -o -name '*.keystore' -o -name 'key.properties' -o -iname '*serviceaccount*' -o -iname '*secret*' \) -printf '%P\n' | sort || true
+            echo "--- json files with key-ish fields (names only):"
+            grep -rIlE '"(private_key|client_secret|service_role|api[_-]?key)"' "$d" --include='*.json' 2>/dev/null | sed "s#$d/##" | sort | sed -n '1,50p' || true
+            rm -rf "$d"
+          done
+          echo "scan complete"
