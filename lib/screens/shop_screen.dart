@@ -228,9 +228,9 @@ class _ShopScreenState extends State<ShopScreen> {
                           color: const Color(0xFFEAF5EE),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text(
+                        child: const Text(
                           'متوفر',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Color(0xFF28764A),
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
