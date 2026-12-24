@@ -6,6 +6,7 @@ import '../state/address_state.dart';
 import '../state/app_state.dart';
 import '../state/cart_state.dart';
 import '../state/customer_session_state.dart';
+import '../services/branch_whatsapp.dart';
 import '../services/customer_identity_service.dart';
 import '../services/order_service.dart';
 import 'addresses_screen.dart';
@@ -440,47 +441,137 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
 
       if (!mounted) return;
 
-      final orderNumber = result['order_number'] ??
-          result['orderNumber'] ??
-          result['id'] ??
-          '';
+      final orderNumber = (result['order_number'] ??
+              result['orderNumber'] ??
+              result['id'] ??
+              '')
+          .toString();
+
+      final quantities = {
+        for (final product in products)
+          product.id: widget.cart.items[product.id] ?? 0,
+      };
+      final orderTotal = products.fold<double>(
+        0,
+        (sum, product) => sum + product.price * (quantities[product.id] ?? 0),
+      );
+
+      final orderMessage = _branchOrderMessage(
+        orderNumber: orderNumber,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        branch: widget.app.selectedBranch,
+        delivery: delivery,
+        address: delivery ? address.fullAddress.toString() : null,
+        products: products,
+        quantities: quantities,
+        total: orderTotal,
+        notes: notes,
+      );
 
       widget.cart.clear();
+
+      // WhatsApp only opens a draft: the branch sees the order for real
+      // through the app, and the customer is asked to press send.
+      var whatsappOpened =
+          await bmpOpenWhatsApp(widget.app.selectedBranch, orderMessage);
+
+      if (!mounted) return;
 
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          icon: const Icon(
-            Icons.check_circle_rounded,
-            color: Color(0xFF28764A),
-            size: 46,
-          ),
-          title: const Text('تم إرسال طلبك بنجاح'),
-          content: Text(
-            '${orderNumber.isEmpty ? 'تم تسجيل الطلب، والخادم لم يرجع رقمًا له. ابعته للفرع لو محتاج تتابعه.' : 'رقم الطلب: $orderNumber'}\n'
-            'سيقوم صيدلي فرع ${widget.app.selectedBranch} بمراجعة الطلب وتأكيده.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(height: 1.6),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                Navigator.pop(context);
-              },
-              child: const Text('العودة للمتجر'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                );
-              },
-              child: const Text('متابعة طلباتي'),
-            ),
-          ],
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            Future<void> openWhatsApp() async {
+              final opened = await bmpOpenWhatsApp(
+                widget.app.selectedBranch,
+                orderMessage,
+              );
+              if (dialogContext.mounted) {
+                setDialogState(() => whatsappOpened = opened);
+              }
+            }
+
+            return AlertDialog(
+              icon: const Icon(
+                Icons.check_circle_rounded,
+                color: Color(0xFF28764A),
+                size: 46,
+              ),
+              title: const Text('تم تسجيل طلبك'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      orderNumber.isEmpty
+                          ? 'تم تسجيل الطلب، والخادم لم يرجع رقمًا له.'
+                          : 'رقم الطلب: $orderNumber',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        height: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      whatsappOpened
+                          ? 'افتح واتساب فرع ${widget.app.selectedBranch} واضغط إرسال على الرسالة الجاهزة، عشان الفرع يشوف الطلب فورًا.'
+                          : 'مقدرناش نفتح واتساب. الطلب محفوظ ومسجل، والفرع بيشوفه في التطبيق.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        height: 1.6,
+                        fontWeight: FontWeight.w700,
+                        color: whatsappOpened
+                            ? const Color(0xFF28764A)
+                            : const Color(0xFF9E3B3B),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'الفرع بيشوف الطلب في التطبيق كمان، مش بس على واتساب.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.black54,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'سيقوم صيدلي فرع ${widget.app.selectedBranch} بمراجعة الطلب وتأكيده.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12, height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: openWhatsApp,
+                  child: const Text('فتح واتساب الفرع'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    Navigator.pop(context);
+                  },
+                  child: const Text('العودة للمتجر'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                    );
+                  },
+                  child: const Text('متابعة طلباتي'),
+                ),
+              ],
+            );
+          },
         ),
       );
     } catch (e) {
@@ -491,6 +582,43 @@ class _CheckoutReviewScreenState extends State<CheckoutReviewScreen> {
         setState(() => submitting = false);
       }
     }
+  }
+
+  String _branchOrderMessage({
+    required String orderNumber,
+    required String customerName,
+    required String customerPhone,
+    required String branch,
+    required bool delivery,
+    required String? address,
+    required List<Product> products,
+    required Map<String, int> quantities,
+    required double total,
+    required String notes,
+  }) {
+    final lines = <String>[
+      'طلب جديد من تطبيق BMP',
+      if (orderNumber.isNotEmpty) 'رقم الطلب: $orderNumber',
+      'الفرع: $branch',
+      'العميل: $customerName',
+      'الموبايل: $customerPhone',
+      delivery ? 'الاستلام: توصيل للمنزل' : 'الاستلام: من الفرع',
+      if (delivery && (address ?? '').isNotEmpty) 'العنوان: $address',
+      'المنتجات:',
+    ];
+
+    for (final product in products) {
+      final quantity = quantities[product.id] ?? 0;
+      lines.add(
+        '- $quantity × ${product.name} = '
+        '${(product.price * quantity).toStringAsFixed(2)} ج.م',
+      );
+    }
+
+    lines.add('الإجمالي المبدئي: ${total.toStringAsFixed(2)} ج.م');
+    if (notes.isNotEmpty) lines.add('ملاحظات: $notes');
+
+    return lines.join('\n');
   }
 
   void _message(String value) {
