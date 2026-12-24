@@ -229,7 +229,7 @@ class _ShopScreenState extends State<ShopScreen> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          'متاح: ${product.availableQuantity!.toStringAsFixed(0)}',
+                          'متوفر',
                           style: const TextStyle(
                             color: Color(0xFF28764A),
                             fontSize: 12,
@@ -266,6 +266,17 @@ class _ShopScreenState extends State<ShopScreen> {
                   ),
                 ],
                 const SizedBox(height: 16),
+                if (product.availableQuantity != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      'الحد الأقصى للطلب: ${product.availableQuantity!.toStringAsFixed(0)} قطع',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ),
                 Row(
                   children: [
                     IconButton.outlined(
