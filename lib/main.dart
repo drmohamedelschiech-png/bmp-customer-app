@@ -9,6 +9,11 @@ import 'services/push_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Set when the phone opens the app through the bmp://card link on the back
+  // of the membership card.
+  final initialLink =
+      WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+
   await Supabase.initialize(
     url: 'https://pcciigoxnwvdwxeruoln.supabase.co',
     publishableKey:
@@ -19,11 +24,13 @@ Future<void> main() async {
   // closed still shows a notification.
   FirebaseMessaging.onBackgroundMessage(bmpBackgroundHandler);
 
-  runApp(const BmpCustomerApp());
+  runApp(BmpCustomerApp(initialLink: initialLink));
 }
 
 class BmpCustomerApp extends StatelessWidget {
-  const BmpCustomerApp({super.key});
+  const BmpCustomerApp({super.key, this.initialLink = '/'});
+
+  final String initialLink;
 
   static const navy = Color(0xFF10213D);
   static const gold = Color(0xFFC6A15B);
@@ -84,10 +91,25 @@ class BmpCustomerApp extends StatelessWidget {
         ),
       ),
 
-      home: const Directionality(
+      home: Directionality(
         textDirection: TextDirection.rtl,
-        child: AppShell(),
+        child: AppShell(
+          initialLink: initialLink.contains('card') ? initialLink : null,
+        ),
       ),
+
+      // A card link that is not the home route lands here instead of failing.
+      onGenerateRoute: (settings) {
+        final name = settings.name ?? '/';
+        final opensCard = name.contains('card');
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: AppShell(initialLink: opensCard ? name : null),
+          ),
+        );
+      },
     );
   }
 }
