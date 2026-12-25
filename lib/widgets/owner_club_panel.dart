@@ -55,17 +55,31 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
   }
 
   /// Opens the tier sheet with a suggested tier worked out from the
-  /// customer's own spending. The owner still picks the tier himself.
+  /// customer's own spending. The owner still picks the tier himself, and a
+  /// tier that is still inside its three months can only move if he says so.
   Future<void> _pickTier(ClubRequest request) async {
     ClubSpendSuggestion? suggestion;
+    Map<String, dynamic> lock = const <String, dynamic>{};
     try {
       suggestion = await _service.suggestTier(request.phone);
     } catch (_) {
       suggestion = null;
     }
+    try {
+      lock = await _service.tierLock(request.id);
+    } catch (_) {
+      lock = const <String, dynamic>{};
+    }
     if (!mounted) return;
 
+    final currentTier = '${lock['tier'] ?? request.tier}';
+    final setAt =
+        DateTime.tryParse('${lock['tier_set_at'] ?? request.tierSetAt}');
+    final lockedUntil =
+        setAt == null ? null : DateTime(setAt.year, setAt.month + 3, setAt.day);
+    final locked = lock['locked'] == true && lockedUntil != null;
     final suggested = suggestion?.tier;
+
     await showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -97,6 +111,20 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
                       height: 1.5,
                     ),
                   ),
+                  if (locked && lockedUntil != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'الفئة الحالية: $currentTier · متقفلة لحد '
+                        '${lockedUntil.day}/${lockedUntil.month}/${lockedUntil.year}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -110,9 +138,15 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
                 trailing: tier == suggested
                     ? const Chip(label: Text('المقترح'))
                     : null,
-                onTap: () {
+                onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  _approve(request, tier);
+                  if (locked && lockedUntil != null && tier != currentTier) {
+                    final ok = await _confirmTierOverride(request, lockedUntil);
+                    if (!ok) return;
+                    await _forceTier(request, tier);
+                    return;
+                  }
+                  await _approve(request, tier);
                 },
               ),
             const Padding(
@@ -127,6 +161,48 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
         ),
       ),
     );
+  }
+
+  Future<bool> _confirmTierOverride(ClubRequest request, DateTime until) async {
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('الفئة متقفلة'),
+        content: Text(
+          'فئة ${request.fullName} متقفلة لحد '
+          '${until.day}/${until.month}/${until.year}.'
+          '\n'
+          'تحب تغيّرها قبل الميعاد؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('سيبها'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('غيّرها بأمرك'),
+          ),
+        ],
+      ),
+    );
+    return answer ?? false;
+  }
+
+  Future<void> _forceTier(ClubRequest request, String tier) async {
+    try {
+      await _service.forceTier(request.id, tier);
+      if (!mounted) return;
+      _reload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم تغيير فئة ${request.fullName} إلى $tier')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تغيير الفئة: $error')),
+      );
+    }
   }
 
   @override
