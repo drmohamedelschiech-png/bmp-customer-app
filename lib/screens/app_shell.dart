@@ -11,12 +11,17 @@ import '../state/customer_session_state.dart';
 import 'home_screen.dart';
 import 'shop_screen.dart';
 import 'cart_screen.dart';
+import 'club_screen.dart';
 import 'prescription_screen.dart';
 import 'account_screen.dart';
 import 'owner_screen.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({super.key, this.initialLink});
+
+  /// Set when the app was opened by the bmp://card link on the back of the
+  /// membership card.
+  final String? initialLink;
 
   static _AppShellState? _current;
 
@@ -49,6 +54,13 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  void openClub() {
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ClubScreen(app: app)),
+    );
+  }
+
   final cart = CartState();
   final app = AppState();
   final addresses = AddressState();
@@ -61,7 +73,22 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    final previous = AppShell._current;
     AppShell._current = this;
+    if (widget.initialLink != null && widget.initialLink!.contains('card')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (previous != null) {
+          // The app was already open: close this second shell and let the
+          // first one show the card.
+          Navigator.of(context).maybePop();
+          AppShell._current = previous;
+          previous.openClub();
+          return;
+        }
+        openClub();
+      });
+    }
     PushService.onOpenOwner = AppShell.openOwnerTab;
     session.addListener(_onSessionChange);
     push.start();
