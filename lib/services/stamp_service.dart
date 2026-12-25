@@ -100,4 +100,15 @@ class StampService {
     if (result is Map) return '${result['card_number'] ?? ''}';
     throw Exception('لم يرجع الخادم نتيجة إصدار الكارت.');
   }
+
+  /// The branch this customer actually orders from, most orders first.
+  /// Empty when they have never ordered.
+  Future<String> customerBranch(String userId) async {
+    if (userId.isEmpty) return '';
+    final result = await _client.rpc(
+      'club_customer_branch',
+      params: {'p_user_id': userId},
+    );
+    return result is String ? result : '';
+  }
 }
