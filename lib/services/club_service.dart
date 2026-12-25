@@ -6,6 +6,26 @@ const clubRejectedStatus = 'مرفوض';
 
 const clubTiers = <String>['فضي', 'ذهبي', 'بلاتيني'];
 
+/// What he set: the monthly spend that puts a customer in each tier.
+const Map<String, int> clubTierMonthlyThresholds = <String, int>{
+  'فضي': 1000,
+  'ذهبي': 1500,
+  'بلاتيني': 2000,
+};
+
+/// A starting tier worked out from the customer's last three months of orders.
+class ClubSpendSuggestion {
+  const ClubSpendSuggestion({
+    required this.monthlyAverage,
+    required this.tier,
+    required this.orderCount,
+  });
+
+  final double monthlyAverage;
+  final String tier;
+  final int orderCount;
+}
+
 class ClubRequest {
   const ClubRequest({
     required this.id,
@@ -122,4 +142,53 @@ class ClubService {
       params: {'p_id': id},
     );
   }
+
+  /// Averages what the customer spent over the last three months and picks
+  /// the tier that fits. The owner still chooses the tier himself; this only
+  /// fills the sheet with a starting value.
+  Future<ClubSpendSuggestion?> suggestTier(String phone) async {
+    final digits = _phoneDigits(phone);
+    if (digits.isEmpty) return null;
+
+    final result = await _client.rpc(
+      'owner_recent_orders',
+      params: {'p_branch_id': null, 'p_limit': 500},
+    );
+    if (result is! List) return null;
+
+    final since = DateTime.now().subtract(const Duration(days: 90));
+    var total = 0.0;
+    var count = 0;
+    for (final row in result.whereType<Map>()) {
+      final order = Map<String, dynamic>.from(row);
+      if (_phoneDigits('${order['customer_phone'] ?? ''}') != digits) continue;
+      if ('${order['status'] ?? ''}' == 'cancelled') continue;
+      final createdAt = DateTime.tryParse('${order['created_at'] ?? ''}');
+      if (createdAt != null && createdAt.isBefore(since)) continue;
+      total += _toDouble(order['total']);
+      count++;
+    }
+
+    final average = total / 3;
+    var tier = clubTiers.first;
+    for (final entry in clubTierMonthlyThresholds.entries) {
+      if (average >= entry.value) tier = entry.key;
+    }
+    return ClubSpendSuggestion(
+      monthlyAverage: average,
+      tier: tier,
+      orderCount: count,
+    );
+  }
+}
+
+String _phoneDigits(String value) {
+  final digits = value.replaceAll(RegExp('[^0-9]'), '');
+  if (digits.length <= 9) return digits;
+  return digits.substring(digits.length - 9);
+}
+
+double _toDouble(Object? value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse('${value ?? ''}') ?? 0;
 }
