@@ -83,6 +83,42 @@ jobs:
           print('added queries block to AndroidManifest.xml')
           PY
 
+      - name: Declare the BMP card link
+        run: |
+          python3 - <<'PY'
+          import os, sys
+
+          path = 'android/app/src/main/AndroidManifest.xml'
+          if not os.path.exists(path):
+              print('manifest missing, skipping card link')
+              sys.exit(0)
+
+          text = open(path).read()
+          if 'android:scheme="bmp"' in text:
+              print('card link already declared, skipping')
+              sys.exit(0)
+
+          if '</activity>' not in text:
+              print('no activity tag, skipping card link')
+              sys.exit(0)
+
+          block = (
+              '            <intent-filter>\n'
+              '                <action android:name='
+              '"android.intent.action.VIEW" />\n'
+              '                <category android:name='
+              '"android.intent.category.DEFAULT" />\n'
+              '                <category android:name='
+              '"android.intent.category.BROWSABLE" />\n'
+              '                <data android:scheme="bmp"'
+              ' android:host="card" />\n'
+              '            </intent-filter>\n'
+          )
+          text = text.replace('</activity>', block + '        </activity>', 1)
+          open(path, 'w').write(text)
+          print('added the bmp card intent filter')
+          PY
+
       - name: Add Firebase configuration and plugin
         run: |
           python3 - <<'PY'
