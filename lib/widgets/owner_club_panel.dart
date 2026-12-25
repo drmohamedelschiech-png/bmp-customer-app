@@ -54,32 +54,75 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
     }
   }
 
-  void _pickTier(ClubRequest request) {
-    showModalBottomSheet<void>(
+  /// Opens the tier sheet with a suggested tier worked out from the
+  /// customer's own spending. The owner still picks the tier himself.
+  Future<void> _pickTier(ClubRequest request) async {
+    ClubSpendSuggestion? suggestion;
+    try {
+      suggestion = await _service.suggestTier(request.phone);
+    } catch (_) {
+      suggestion = null;
+    }
+    if (!mounted) return;
+
+    final suggested = suggestion?.tier;
+    await showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'فئة عضوية ${request.fullName}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+              child: Column(
+                children: [
+                  Text(
+                    'فئة عضوية ${request.fullName}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    suggestion == null
+                        ? 'مش قادر أحسب مشترياته دلوقتي، اختار الفئة بنفسك.'
+                        : 'متوسط مشترياته في آخر ٣ شهور: '
+                            '${suggestion.monthlyAverage.round()} ج.م في الشهر '
+                            '(عدد الطلبات: ${suggestion.orderCount})',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black54,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
               ),
             ),
             for (final tier in clubTiers)
               ListTile(
                 leading: const Icon(Icons.workspace_premium_outlined),
                 title: Text(tier),
+                subtitle: Text(
+                  '${clubTierMonthlyThresholds[tier]} ج.م في الشهر',
+                ),
+                trailing: tier == suggested
+                    ? const Chip(label: Text('المقترح'))
+                    : null,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   _approve(request, tier);
                 },
               ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: Text(
+                'الفئة بتتثبت ٣ شهور من تاريخ الموافقة.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: Colors.black45),
+              ),
+            ),
           ],
         ),
       ),
