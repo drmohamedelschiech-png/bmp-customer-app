@@ -102,10 +102,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
       case 'processing':
         return 'تم التأكيد';
       case 'preparing':
-        return 'قيد التحضير';
+        return 'جارٍ تجهيز الطلب';
       case 'ready':
+        return 'جاهز للاستلام';
       case 'out_for_delivery':
-        return 'جاهز';
+        return 'خرج للتوصيل';
       case 'completed':
       case 'delivered':
         return 'تم التسليم';
