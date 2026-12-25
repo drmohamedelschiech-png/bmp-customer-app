@@ -1,7 +1,16 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
 
 import '../services/club_service.dart';
 import '../services/stamp_service.dart';
+import '../widgets/club_card.dart';
 
 class OwnerClubPanel extends StatefulWidget {
   const OwnerClubPanel({super.key, this.service});
@@ -398,6 +407,93 @@ class _IssueCardSectionState extends State<IssueCardSection> {
     }
   }
 
+  /// Draws this customer's card, front and back, off screen and sends it out
+  /// as one image and one PDF so he can forward it on WhatsApp or print it.
+  Future<void> _shareCustomerCard(StampCustomer customer) async {
+    final cardKey = GlobalKey();
+    final overlay = Overlay.of(context);
+    final entry = OverlayEntry(
+      builder: (_) => Positioned.fill(
+        child: IgnorePointer(
+          child: Opacity(
+            opacity: 0.02,
+            child: Material(
+              color: Colors.white,
+              child: Center(
+                child: SizedBox(
+                  width: 360,
+                  child: RepaintBoundary(
+                    key: cardKey,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          BmpClubCard(
+                            tier: customer.tier,
+                            cardNumber: customer.cardNumber,
+                            fullName: customer.fullName,
+                          ),
+                          const SizedBox(height: 12),
+                          BmpClubCardBack(cardNumber: customer.cardNumber),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(entry);
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      final boundary =
+          cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) throw Exception('مش قادر أرسم الكارت');
+      final image = await boundary.toImage(pixelRatio: 3);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) throw Exception('مش قادر أرسم الكارت');
+      final bytes = data.buffer.asUint8List();
+
+      final dir = await getTemporaryDirectory();
+      final name =
+          customer.cardNumber.isEmpty ? 'BMP-card' : customer.cardNumber;
+      final png = File('${dir.path}/$name.png');
+      await png.writeAsBytes(bytes);
+
+      final doc = pw.Document();
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a6,
+          margin: const pw.EdgeInsets.all(12),
+          build: (context) => pw.Center(
+            child: pw.Image(pw.MemoryImage(bytes), fit: pw.BoxFit.contain),
+          ),
+        ),
+      );
+      final pdf = File('${dir.path}/$name.pdf');
+      await pdf.writeAsBytes(await doc.save());
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(png.path), XFile(pdf.path)],
+          text: 'كارت عضوية نادي BMP - ${customer.fullName}',
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر مشاركة الكارت: $error')),
+      );
+    } finally {
+      entry.remove();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final found = results;
@@ -473,9 +569,22 @@ class _IssueCardSectionState extends State<IssueCardSection> {
                           '${customer.tier} ${customer.cardNumber}'
                       : customer.phone,
                 ),
-                trailing: customer.hasCard
-                    ? const Icon(Icons.verified_outlined, size: 18)
-                    : const Icon(Icons.add_circle_outline),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (customer.hasCard)
+                      IconButton(
+                        tooltip: 'مشاركة الكارت',
+                        icon: const Icon(Icons.share_outlined, size: 20),
+                        onPressed: issuing
+                            ? null
+                            : () => _shareCustomerCard(customer),
+                      ),
+                    customer.hasCard
+                        ? const Icon(Icons.verified_outlined, size: 18)
+                        : const Icon(Icons.add_circle_outline),
+                  ],
+                ),
                 onTap: issuing ? null : () => _pickTier(customer),
               ),
         ],
