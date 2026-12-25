@@ -38,6 +38,7 @@ class ClubRequest {
     required this.tier,
     required this.cardNumber,
     required this.createdAt,
+    this.tierSetAt = '',
   });
 
   final String id;
@@ -50,6 +51,20 @@ class ClubRequest {
   final String tier;
   final String cardNumber;
   final String createdAt;
+
+  /// When he set the tier. The tier holds for three months after that.
+  final String tierSetAt;
+
+  DateTime? get tierLockedUntil {
+    final set = DateTime.tryParse(tierSetAt);
+    if (set == null) return null;
+    return DateTime(set.year, set.month + 3, set.day);
+  }
+
+  bool get isTierLocked {
+    final until = tierLockedUntil;
+    return until != null && DateTime.now().isBefore(until);
+  }
 
   bool get isPending => status == clubPendingStatus;
   bool get isApproved => status == clubApprovedStatus;
@@ -67,6 +82,7 @@ class ClubRequest {
       tier: '${json['tier'] ?? ''}',
       cardNumber: '${json['card_number'] ?? ''}',
       createdAt: '${json['created_at'] ?? ''}',
+      tierSetAt: '${json['tier_set_at'] ?? ''}',
     );
   }
 }
@@ -140,6 +156,21 @@ class ClubService {
     await _client.rpc(
       'owner_reject_membership',
       params: {'p_id': id},
+    );
+  }
+
+  /// The tier lock for one membership, read from the database.
+  Future<Map<String, dynamic>> tierLock(String id) async {
+    final result = await _client.rpc('owner_tier_lock', params: {'p_id': id});
+    if (result is Map) return Map<String, dynamic>.from(result);
+    return const <String, dynamic>{};
+  }
+
+  /// Moves a tier before its three months are up, because he said so.
+  Future<void> forceTier(String id, String tier) async {
+    await _client.rpc(
+      'owner_force_tier',
+      params: {'p_id': id, 'p_tier': tier},
     );
   }
 
