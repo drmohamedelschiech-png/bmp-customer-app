@@ -2,9 +2,22 @@ import 'package:barcode/barcode.dart';
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 
-/// Where the QR on the card back sends a phone that does not have the app.
+/// The id the build workflow gives the app
+/// (`flutter create --org com.bmp.pharmacies --project-name bmp_customer_app`).
+const String bmpAppPackage = 'com.bmp.pharmacies.bmp_customer_app';
+
+/// Where a phone without the app lands when it scans the card back.
 const String bmpAppDownloadUrl =
     'https://github.com/drmohamedelschiech-png/bmp-customer-app/releases/download/test-build/BMP-Customer-App.apk';
+
+/// One code for both cases: a phone that has the app opens the customer's
+/// card, a phone that does not falls back to the download page.
+String bmpCardLink(String cardNumber) {
+  final number = cardNumber.isEmpty ? 'BMP00000001' : cardNumber;
+  final fallback = Uri.encodeComponent(bmpAppDownloadUrl);
+  return 'intent://card/$number#Intent;scheme=bmp;'
+      'package=$bmpAppPackage;S.browser_fallback_url=$fallback;end';
+}
 
 /// The club membership card, drawn to match his approved VIP artwork.
 ///
@@ -559,11 +572,11 @@ class BmpClubCardBack extends StatelessWidget {
   const BmpClubCardBack({
     super.key,
     required this.cardNumber,
-    this.downloadUrl = bmpAppDownloadUrl,
+    this.downloadUrl,
   });
 
   final String cardNumber;
-  final String downloadUrl;
+  final String? downloadUrl;
 
   static const double designWidth = 320;
   static const double designHeight = 200;
@@ -598,7 +611,8 @@ class BmpClubCardBack extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     const Text(
-                      'امسح الكود بكاميرا الموبايل ونزّل التطبيق، وتلاقي كارتك وأختامك جواه.',
+                      'امسح الكود بكاميرا الموبايل: لو التطبيق متسطب هيفتح كارتك، '
+                      'ولو مش متسطب هينزّله.',
                       style: TextStyle(
                         fontSize: 10.5,
                         height: 1.5,
@@ -622,7 +636,7 @@ class BmpClubCardBack extends StatelessWidget {
               const SizedBox(width: 10),
               BarcodeWidget(
                 barcode: Barcode.qrCode(),
-                data: downloadUrl,
+                data: downloadUrl ?? bmpCardLink(cardNumber),
                 width: 112,
                 height: 112,
                 drawText: false,
