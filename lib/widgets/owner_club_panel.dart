@@ -410,6 +410,16 @@ class _IssueCardSectionState extends State<IssueCardSection> {
   /// Draws this customer's card, front and back, off screen and sends it out
   /// as one image and one PDF so he can forward it on WhatsApp or print it.
   Future<void> _shareCustomerCard(StampCustomer customer) async {
+    // The card prints the branch the customer actually orders from.
+    var branch = '';
+    try {
+      branch = await _service.customerBranch(customer.userId);
+    } catch (_) {
+      branch = '';
+    }
+    if (!mounted) return;
+    final cardBranch = branch.contains('حيدر') ? 'حيدر' : 'خسرو';
+
     final cardKey = GlobalKey();
     final overlay = Overlay.of(context);
     final entry = OverlayEntry(
@@ -433,6 +443,7 @@ class _IssueCardSectionState extends State<IssueCardSection> {
                             tier: customer.tier,
                             cardNumber: customer.cardNumber,
                             fullName: customer.fullName,
+                            branch: cardBranch,
                           ),
                           const SizedBox(height: 12),
                           BmpClubCardBack(cardNumber: customer.cardNumber),
