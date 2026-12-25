@@ -1,4 +1,12 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/branch_whatsapp.dart';
@@ -24,6 +32,59 @@ class _ClubScreenState extends State<ClubScreen> {
   late Future<int> _stamps = _stampService.myCount();
 
   String get _branch => widget.app?.selectedBranch ?? 'خسرو';
+
+  final GlobalKey _cardKey = GlobalKey();
+
+  /// Renders the card front and back to one image and one PDF, then hands
+  /// both to the share sheet so they can go out on WhatsApp.
+  Future<void> _shareCard(ClubRequest request) async {
+    try {
+      final boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) {
+        _snack('تعذر تجهيز صورة الكارت، جرّب تاني.');
+        return;
+      }
+      final image = await boundary.toImage(pixelRatio: 3);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) {
+        _snack('تعذر تجهيز صورة الكارت، جرّب تاني.');
+        return;
+      }
+      final bytes = data.buffer.asUint8List();
+      final dir = await getTemporaryDirectory();
+      final name = request.cardNumber.isEmpty ? 'BMP-card' : request.cardNumber;
+      final png = File('${dir.path}/$name.png');
+      await png.writeAsBytes(bytes);
+
+      final doc = pw.Document();
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a6,
+          margin: const pw.EdgeInsets.all(12),
+          build: (context) => pw.Center(
+            child: pw.Image(pw.MemoryImage(bytes), fit: pw.BoxFit.contain),
+          ),
+        ),
+      );
+      final pdf = File('${dir.path}/$name.pdf');
+      await pdf.writeAsBytes(await doc.save());
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(png.path), XFile(pdf.path)],
+          text: 'كارت عضوية نادي BMP - ${request.fullName}',
+        ),
+      );
+    } catch (error) {
+      _snack('تعذر مشاركة الكارت: $error');
+    }
+  }
+
+  void _snack(String value) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
 
   Future<void> _openWhatsApp(String text) async {
     final opened = await bmpOpenWhatsApp(_branch, text);
@@ -284,11 +345,36 @@ class _ClubScreenState extends State<ClubScreen> {
       return ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          BmpClubCard(
-            tier: request.tier,
-            cardNumber: request.cardNumber,
-            fullName: request.fullName,
-            branch: _branch,
+          RepaintBoundary(
+            key: _cardKey,
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                children: [
+                  BmpClubCard(
+                    tier: request.tier,
+                    cardNumber: request.cardNumber,
+                    fullName: request.fullName,
+                    branch: _branch,
+                  ),
+                  const SizedBox(height: 10),
+                  BmpClubCardBack(cardNumber: request.cardNumber),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => _shareCard(request),
+            icon: const Icon(Icons.share_outlined),
+            label: const Text('مشاركة الكارت'),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'تقدر تبعت الكارت صورة أو PDF على واتساب، أو تطبعه في أي مكتبة.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.5),
           ),
           const SizedBox(height: 14),
           _stampsCard(),
