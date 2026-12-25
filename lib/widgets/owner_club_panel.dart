@@ -111,7 +111,7 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
                       height: 1.5,
                     ),
                   ),
-                  if (locked && lockedUntil != null)
+                  if (locked)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
@@ -140,7 +140,7 @@ class _OwnerClubPanelState extends State<OwnerClubPanel> {
                     : null,
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  if (locked && lockedUntil != null && tier != currentTier) {
+                  if (locked && tier != currentTier) {
                     final ok = await _confirmTierOverride(request, lockedUntil);
                     if (!ok) return;
                     await _forceTier(request, tier);
