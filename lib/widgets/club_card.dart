@@ -1,4 +1,10 @@
+import 'package:barcode/barcode.dart';
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
+
+/// Where the QR on the card back sends a phone that does not have the app.
+const String bmpAppDownloadUrl =
+    'https://github.com/drmohamedelschiech-png/bmp-customer-app/releases/download/test-build/BMP-Customer-App.apk';
 
 /// The club membership card, drawn to match his approved VIP artwork.
 ///
@@ -380,6 +386,23 @@ class BmpClubCard extends StatelessWidget {
             height: 1.2,
           ),
         ),
+        const SizedBox(height: 5),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(3),
+          ),
+          child: BarcodeWidget(
+            barcode: Barcode.code128(),
+            data: cardNumber.isEmpty ? 'BMP00000001' : cardNumber,
+            width: 150,
+            height: 26,
+            drawText: false,
+            color: _ink,
+            backgroundColor: Colors.white,
+          ),
+        ),
       ],
     );
   }
@@ -528,4 +551,88 @@ class _LaurelPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LaurelPainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+/// The back of the card: a QR that takes a phone to the app, plus the
+/// invitation to install it. Drawn at the same design size as the front.
+class BmpClubCardBack extends StatelessWidget {
+  const BmpClubCardBack({
+    super.key,
+    required this.cardNumber,
+    this.downloadUrl = bmpAppDownloadUrl,
+  });
+
+  final String cardNumber;
+  final String downloadUrl;
+
+  static const double designWidth = 320;
+  static const double designHeight = 200;
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: designWidth / designHeight,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFC6A15B), width: 1.5),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'حمّل تطبيق BMP',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF10213D),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'امسح الكود بكاميرا الموبايل ونزّل التطبيق، وتلاقي كارتك وأختامك جواه.',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.5,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      cardNumber.isEmpty ? 'BMP00000001' : cardNumber,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                        color: Color(0xFF10213D),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              BarcodeWidget(
+                barcode: Barcode.qrCode(),
+                data: downloadUrl,
+                width: 112,
+                height: 112,
+                drawText: false,
+                color: const Color(0xFF081526),
+                backgroundColor: Colors.white,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
